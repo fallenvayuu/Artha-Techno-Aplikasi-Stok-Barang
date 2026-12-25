@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "715504047173",
+    "project_id": "aplikasi-artha-techno",
+    "storage_bucket": "aplikasi-artha-techno.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:715504047173:android:69aaa2dfcba3462b403f2c",
+        "android_client_info": {
+          "package_name": "com.cvartatechno.cv_artha_techno_stok"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA0nunPeq4iCTnrzwX139iu0tiQPDpm6XI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

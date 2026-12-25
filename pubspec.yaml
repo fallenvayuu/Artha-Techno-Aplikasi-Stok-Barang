@@ -1,0 +1,68 @@
+name: cv_artha_techno_stok
+description: Aplikasi manajemen stok barang masuk dan keluar offline untuk CV Artha Techno.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State management
+  flutter_riverpod: ^2.6.1
+
+  # Local SQLite database (Drift)
+  drift: ^2.24.0
+  sqlite3_flutter_libs: ^0.5.30
+  path_provider: ^2.1.5
+  path: ^1.9.1
+
+  # Barcode scanner & camera permissions
+  mobile_scanner: ^7.5.1
+  permission_handler: ^11.4.0
+
+  # Media & file pickers
+  image_picker: ^1.1.2
+  file_picker: ^8.3.2
+
+  # Formatting & security
+  intl: ^0.20.2
+  crypto: ^3.0.6
+
+  # Reports export (Excel & PDF) & sharing
+  excel: ^4.0.6
+  pdf: ^3.11.3
+  printing: ^5.14.2
+  share_plus: ^10.1.4
+
+  # Cloud sync (Firebase Firestore real-time + offline persistence)
+  firebase_core: ^3.12.1
+  cloud_firestore: ^5.6.5
+  uuid: ^4.5.1
+
+  # Local notifications (WhatsApp-style heads-up banners)
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.9.4
+  shared_preferences: ^2.5.2
+
+  # In-app auto-update via GitHub Releases
+  http: ^1.3.0
+  package_info_plus: ^8.3.0
+  open_filex: ^4.7.0
+
+  # Icons
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  drift_dev: ^2.24.0
+  build_runner: ^2.4.14
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,21 @@
+<!--
+  Tambahkan izin berikut ke dalam android/app/src/main/AndroidManifest.xml
+  tepat di atas tag <application ...>
+-->
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-feature android:name="android.hardware.camera" android:required="false" />
+<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
+<!-- Izin akses galeri/file untuk foto barang & backup/restore (Android <= 12) -->
+<uses-permission
+    android:name="android.permission.READ_EXTERNAL_STORAGE"
+    android:maxSdkVersion="32" />
+<uses-permission
+    android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+    android:maxSdkVersion="29" />
+
+<!--
+  Catatan android/app/build.gradle(.kts):
+  Pastikan minSdk minimal 21 (direkomendasikan 23) agar mobile_scanner dan
+  sqlite3_flutter_libs berjalan lancar.
+-->

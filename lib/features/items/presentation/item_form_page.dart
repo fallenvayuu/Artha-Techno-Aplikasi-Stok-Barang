@@ -137,8 +137,8 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
         source: source,
-        maxWidth: 1280,
-        imageQuality: 80,
+        maxWidth: 800,
+        imageQuality: 70,
       );
       if (picked == null) return;
       final savedPath = await FileStorage.saveItemPhoto(
@@ -265,7 +265,9 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
             notes: _notesCtrl.text,
           ),
         );
-        await ref.read(cloudSyncServiceProvider).pushItem(updated);
+        await ref
+            .read(cloudSyncServiceProvider)
+            .pushItem(updated, allowClearPhoto: _clearPhoto);
         final allItems = await dao.getAllItems();
         await NotificationService.instance.syncWarrantyReminders(allItems);
         ref.invalidate(dashboardSummaryProvider);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -12,6 +13,7 @@ import 'package:uuid/uuid.dart';
 import '../constants/app_constants.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
+import '../utils/file_storage.dart';
 import 'notification_service.dart';
 
 /// Status sinkronisasi cloud real-time.
@@ -77,11 +79,12 @@ class CloudSyncService {
   final Ref _ref;
 
   static const String _prefDeviceId = 'cloud_sync_device_id';
-  static const String _prefInitialPushDone = 'cloud_sync_initial_push_v1';
+  static const String _prefInitialPushDone = 'cloud_sync_initial_push_v2';
   static const String _prefAppliedTxIds = 'cloud_sync_applied_tx_ids';
 
   static const String _colUsers = 'users';
   static const String _colItems = 'items';
+  static const String _colPhotos = 'item_photos';
   static const String _colSerials = 'serial_numbers';
   static const String _colTransactions = 'stock_transactions';
 
@@ -249,6 +252,11 @@ class CloudSyncService {
         await _applyRemoteItem(doc.data());
       }
 
+      final photoSnap = await _firestore.collection(_colPhotos).get();
+      for (final doc in photoSnap.docs) {
+        await _applyRemotePhoto(doc.data());
+      }
+
       final snSnap = await _firestore.collection(_colSerials).get();
       for (final doc in snSnap.docs) {
         await _applyRemoteSerial(doc.data());
@@ -333,6 +341,27 @@ class CloudSyncService {
       ),
     );
 
+    // 2.5 Item photos (Base64 JPEG terkompresi)
+    _subs.add(
+      _firestore.collection(_colPhotos).snapshots().listen(
+        (snapshot) async {
+          bool changed = false;
+          for (final change in snapshot.docChanges) {
+            if (change.type == DocumentChangeType.removed) continue;
+            final data = change.doc.data();
+            if (data == null || data['deviceId'] == _deviceId) continue;
+            final updated = await _applyRemotePhoto(data);
+            if (updated) changed = true;
+          }
+          if (changed) {
+            _touchSynced();
+            _onDataChanged?.call();
+          }
+        },
+        onError: (e) => debugPrint('Photos sync error: $e'),
+      ),
+    );
+
     // 3. Serial numbers
     _subs.add(
       _firestore.collection(_colSerials).snapshots().listen(
@@ -413,7 +442,7 @@ class CloudSyncService {
   }
 
   /// Upload/update satu barang ke Firestore.
-  Future<void> pushItem(Item item) async {
+  Future<void> pushItem(Item item, {bool allowClearPhoto = false}) async {
     if (!_firebaseReady) return;
     try {
       final docId = _docKey(item.barcode);
@@ -444,8 +473,82 @@ class CloudSyncService {
         },
         SetOptions(merge: true),
       );
+      await pushItemPhoto(item, allowClear: allowClearPhoto);
     } catch (e) {
       debugPrint('pushItem error: $e');
+    }
+  }
+
+  /// Kompres & upload foto barang ke koleksi `item_photos` (Base64 JPEG kecil).
+  Future<void> pushItemPhoto(Item item, {bool allowClear = false}) async {
+    if (!_firebaseReady) return;
+    try {
+      final docId = _docKey(item.barcode);
+      final localPath = item.photoPath?.trim() ?? '';
+      if (localPath.isEmpty) {
+        if (!allowClear) return;
+        await _firestore.collection(_colPhotos).doc(docId).set(
+          {
+            'itemBarcode': item.barcode,
+            'photoBase64': '',
+            'updatedAtMs': item.updatedAt.millisecondsSinceEpoch,
+            'deviceId': _deviceId,
+          },
+          SetOptions(merge: true),
+        );
+        return;
+      }
+
+      final base64Data = await FileStorage.compressPhotoToBase64(localPath);
+      if (base64Data == null || base64Data.isEmpty) return;
+
+      await _firestore.collection(_colPhotos).doc(docId).set(
+        {
+          'itemBarcode': item.barcode,
+          'photoBase64': base64Data,
+          'updatedAtMs': item.updatedAt.millisecondsSinceEpoch,
+          'deviceId': _deviceId,
+        },
+        SetOptions(merge: true),
+      );
+    } catch (e) {
+      debugPrint('pushItemPhoto error: $e');
+    }
+  }
+
+  Future<bool> _applyRemotePhoto(Map<String, dynamic> data) async {
+    final barcode = (data['itemBarcode'] ?? '').toString().trim();
+    if (barcode.isEmpty) return false;
+
+    final item = await (_db.select(_db.items)
+          ..where((i) => i.barcode.equals(barcode)))
+        .getSingleOrNull();
+    if (item == null) return false;
+
+    final base64Data = (data['photoBase64'] ?? '').toString();
+    if (base64Data.isEmpty) {
+      if (item.photoPath != null) {
+        await (_db.update(_db.items)..where((i) => i.id.equals(item.id)))
+            .write(const ItemsCompanion(photoPath: Value(null)));
+        return true;
+      }
+      return false;
+    }
+
+    try {
+      final bytes = base64Decode(base64Data);
+      final versionMs = (data['updatedAtMs'] as num?)?.toInt();
+      final savedPath = await FileStorage.saveItemPhotoBytes(
+        bytes,
+        barcode,
+        versionMs: versionMs,
+      );
+      await (_db.update(_db.items)..where((i) => i.id.equals(item.id)))
+          .write(ItemsCompanion(photoPath: Value(savedPath)));
+      return true;
+    } catch (e) {
+      debugPrint('_applyRemotePhoto error: $e');
+      return false;
     }
   }
 

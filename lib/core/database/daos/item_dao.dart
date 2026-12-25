@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart';
 
@@ -339,5 +340,46 @@ class ItemDao {
 
       return (await getItemById(input.id))!;
     });
+  }
+
+  /// Menghapus barang beserta nomor seri, riwayat transaksi, dan file foto lokalnya.
+  /// Mengembalikan barcode barang yang terhapus (atau null jika tidak ditemukan).
+  Future<String?> deleteItemById(int id) async {
+    String? deletedBarcode;
+    String? photoPath;
+
+    await _db.transaction(() async {
+      final current = await getItemById(id);
+      if (current == null) return;
+      deletedBarcode = current.barcode;
+      photoPath = current.photoPath;
+
+      await (_db.delete(_db.serialNumbers)
+            ..where((s) => s.itemId.equals(id)))
+          .go();
+      await (_db.delete(_db.stockTransactions)
+            ..where((t) => t.itemId.equals(id)))
+          .go();
+      await (_db.delete(_db.items)..where((i) => i.id.equals(id))).go();
+    });
+
+    if (photoPath != null && photoPath!.isNotEmpty) {
+      try {
+        final file = File(photoPath!);
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (_) {}
+    }
+
+    return deletedBarcode;
+  }
+
+  /// Menghapus barang lokal berdasarkan barcode (dipakai saat sinkronisasi hapus dari HP lain).
+  Future<bool> deleteItemByBarcode(String barcode) async {
+    final item = await getItemByBarcode(barcode);
+    if (item == null) return false;
+    final deleted = await deleteItemById(item.id);
+    return deleted != null;
   }
 }

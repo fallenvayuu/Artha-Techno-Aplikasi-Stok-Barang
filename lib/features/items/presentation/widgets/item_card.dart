@@ -13,11 +13,13 @@ class ItemCard extends StatelessWidget {
     required this.item,
     required this.showPurchasePrice,
     required this.onTap,
+    this.onDelete,
   });
 
   final Item item;
   final bool showPurchasePrice;
   final VoidCallback onTap;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -71,13 +73,36 @@ class ItemCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (onDelete != null)
+                          SizedBox(
+                            width: 30,
+                            height: 26,
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                              tooltip: 'Hapus Barang',
+                              icon: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 19,
+                                color: cs.error,
+                              ),
+                              onPressed: onDelete,
+                            ),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 3),
                     Text(

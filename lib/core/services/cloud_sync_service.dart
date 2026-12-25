@@ -85,6 +85,7 @@ class CloudSyncService {
 
   static const String _colUsers = 'users';
   static const String _colItems = 'items';
+  static const String _colDeletedItems = 'deleted_items';
   static const String _colPhotos = 'item_photos';
   static const String _colSerials = 'serial_numbers';
   static const String _colTransactions = 'stock_transactions';
@@ -250,6 +251,16 @@ class CloudSyncService {
       ),
     );
     try {
+      // Tarik penanda barang terhapus DULU sebelum push lokal agar barang yang
+      // sudah dihapus di HP lain tidak ikut terunggah kembali.
+      final deletedSnap = await _firestore.collection(_colDeletedItems).get();
+      for (final doc in deletedSnap.docs) {
+        final barcode = (doc.data()['itemBarcode'] ?? '').toString().trim();
+        if (barcode.isNotEmpty) {
+          await _ref.read(itemDaoProvider).deleteItemByBarcode(barcode);
+        }
+      }
+
       await pushAllLocalData();
 
       final userSnap = await _firestore.collection(_colUsers).get();
@@ -329,14 +340,23 @@ class CloudSyncService {
       ),
     );
 
-    // 2. Items
+    // 2. Items (tambah, ubah, dan hapus dari HP lain)
     _subs.add(
       _firestore.collection(_colItems).snapshots().listen(
         (snapshot) async {
           bool changed = false;
           for (final change in snapshot.docChanges) {
-            if (change.type == DocumentChangeType.removed) continue;
             final data = change.doc.data();
+            if (change.type == DocumentChangeType.removed) {
+              final barcode = (data?['barcode'] ?? '').toString().trim();
+              if (barcode.isNotEmpty) {
+                final deleted = await _ref
+                    .read(itemDaoProvider)
+                    .deleteItemByBarcode(barcode);
+                if (deleted) changed = true;
+              }
+              continue;
+            }
             if (data == null || data['deviceId'] == _deviceId) continue;
             await _applyRemoteItem(data);
             changed = true;
@@ -348,6 +368,31 @@ class CloudSyncService {
           }
         },
         onError: (e) => debugPrint('Items sync error: $e'),
+      ),
+    );
+
+    // 2.1 Deleted items tombstone (memastikan HP offline ikut menghapus saat kembali online)
+    _subs.add(
+      _firestore.collection(_colDeletedItems).snapshots().listen(
+        (snapshot) async {
+          bool changed = false;
+          for (final change in snapshot.docChanges) {
+            if (change.type == DocumentChangeType.removed) continue;
+            final data = change.doc.data();
+            if (data == null || data['deviceId'] == _deviceId) continue;
+            final barcode = (data['itemBarcode'] ?? '').toString().trim();
+            if (barcode.isEmpty) continue;
+            final deleted =
+                await _ref.read(itemDaoProvider).deleteItemByBarcode(barcode);
+            if (deleted) changed = true;
+          }
+          if (changed) {
+            await _refreshWarrantyReminders();
+            _touchSynced();
+            _onDataChanged?.call();
+          }
+        },
+        onError: (e) => debugPrint('Deleted items sync error: $e'),
       ),
     );
 
@@ -464,6 +509,10 @@ class CloudSyncService {
     if (!_firebaseReady) return;
     try {
       final docId = _docKey(item.barcode);
+      // Hapus penanda deleted_items jika barcode yang sama didaftarkan ulang.
+      try {
+        await _firestore.collection(_colDeletedItems).doc(docId).delete();
+      } catch (_) {}
       await _firestore.collection(_colItems).doc(docId).set(
         {
           'barcode': item.barcode,
@@ -494,6 +543,48 @@ class CloudSyncService {
       await pushItemPhoto(item, allowClear: allowClearPhoto);
     } catch (e) {
       debugPrint('pushItem error: $e');
+    }
+  }
+
+  /// Menghapus barang beserta foto, nomor seri, dan transaksi terkait dari Firestore
+  /// serta mencatat penanda `deleted_items` agar HP yang sedang offline ikut menghapus.
+  Future<void> deleteItemRemote(String barcode) async {
+    if (!_firebaseReady) return;
+    final cleaned = barcode.trim();
+    if (cleaned.isEmpty) return;
+
+    try {
+      final docId = _docKey(cleaned);
+
+      await _firestore.collection(_colDeletedItems).doc(docId).set(
+        {
+          'itemBarcode': cleaned,
+          'deletedAtMs': DateTime.now().millisecondsSinceEpoch,
+          'deviceId': _deviceId,
+        },
+        SetOptions(merge: true),
+      );
+
+      await _firestore.collection(_colItems).doc(docId).delete();
+      await _firestore.collection(_colPhotos).doc(docId).delete();
+
+      final snSnap = await _firestore
+          .collection(_colSerials)
+          .where('itemBarcode', isEqualTo: cleaned)
+          .get();
+      for (final doc in snSnap.docs) {
+        await doc.reference.delete();
+      }
+
+      final txSnap = await _firestore
+          .collection(_colTransactions)
+          .where('itemBarcode', isEqualTo: cleaned)
+          .get();
+      for (final doc in txSnap.docs) {
+        await doc.reference.delete();
+      }
+    } catch (e) {
+      debugPrint('deleteItemRemote error: $e');
     }
   }
 

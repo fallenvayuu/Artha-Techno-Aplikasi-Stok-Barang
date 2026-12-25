@@ -1,13 +1,19 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/database/database_provider.dart';
+import '../../../core/services/cloud_sync_service.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/providers/dashboard_provider.dart';
+import '../../reports/providers/reports_provider.dart';
 import '../../transactions/presentation/stock_correction_form_page.dart';
 import '../../transactions/presentation/stock_in_form_page.dart';
 import '../../transactions/presentation/stock_out_form_page.dart';
@@ -84,6 +90,49 @@ class ItemDetailPage extends ConsumerWidget {
                   ref.invalidate(dashboardSummaryProvider);
                 },
               ),
+              if (isAdmin)
+                IconButton(
+                  tooltip: 'Hapus Barang',
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    color: cs.error,
+                  ),
+                  onPressed: () async {
+                    final confirmed = await showConfirmDialog(
+                      context,
+                      title: 'Hapus Barang?',
+                      message:
+                          'Hapus "${item.name}" (${item.barcode}, stok ${item.stock} unit)?\n\nFoto, nomor seri, dan riwayat transaksi barang ini juga akan terhapus di semua HP.',
+                      confirmLabel: 'Hapus',
+                      destructive: true,
+                    );
+                    if (!confirmed) return;
+
+                    final dao = ref.read(itemDaoProvider);
+                    final deletedBarcode = await dao.deleteItemById(item.id);
+                    if (deletedBarcode != null) {
+                      unawaited(
+                        ref
+                            .read(cloudSyncServiceProvider)
+                            .deleteItemRemote(deletedBarcode),
+                      );
+                      final remaining = await dao.getAllItems();
+                      unawaited(
+                        NotificationService.instance
+                            .syncWarrantyReminders(remaining),
+                      );
+                    }
+                    ref.invalidate(dashboardSummaryProvider);
+                    ref.invalidate(reportSummaryProvider);
+                    if (context.mounted) {
+                      showAppSnackBar(
+                        context,
+                        'Barang "${item.name}" berhasil dihapus.',
+                      );
+                      Navigator.of(context).pop(true);
+                    }
+                  },
+                ),
             ],
           ),
           body: ListView(

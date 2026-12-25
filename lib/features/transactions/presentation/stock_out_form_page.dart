@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -153,30 +155,35 @@ class _StockOutFormPageState extends ConsumerState<StockOutFormPage> {
             serialNumbers: _selectedSerials.toList(),
             notes: _notesCtrl.text,
           );
-      final updatedItem =
-          await ref.read(itemDaoProvider).getItemById(widget.item.id);
-      if (updatedItem != null) {
-        final db = ref.read(appDatabaseProvider);
-        final tx = await (db.select(db.stockTransactions)
-              ..where((t) => t.id.equals(txId)))
-            .getSingleOrNull();
-        final sync = ref.read(cloudSyncServiceProvider);
-        await sync.pushItem(updatedItem);
-        await sync.pushSerialNumbersForItem(updatedItem.id);
-        if (tx != null) {
-          await sync.pushTransaction(tx: tx, item: updatedItem, user: user);
-        }
-      }
-      await NotificationService.instance.showStockOutNotification(
-        itemName: widget.item.name,
-        quantity: qty,
-        remainingStock: widget.item.stock - qty,
-        reason: _reason,
-        actorName: user.name,
-        actorRole: UserRole.fromCode(user.role),
-        buyerOrDestination: _buyerCtrl.text,
-        salePricePerUnit: salePrice,
+      // Tampilkan pop-up notifikasi SEKETIKA (tanpa menunggu jaringan Firestore!).
+      unawaited(
+        NotificationService.instance.showStockOutNotification(
+          itemName: widget.item.name,
+          quantity: qty,
+          remainingStock: widget.item.stock - qty,
+          reason: _reason,
+          actorName: user.name,
+          actorRole: UserRole.fromCode(user.role),
+          buyerOrDestination: _buyerCtrl.text,
+          salePricePerUnit: salePrice,
+        ),
       );
+      unawaited(() async {
+        final updatedItem =
+            await ref.read(itemDaoProvider).getItemById(widget.item.id);
+        if (updatedItem != null) {
+          final db = ref.read(appDatabaseProvider);
+          final tx = await (db.select(db.stockTransactions)
+                ..where((t) => t.id.equals(txId)))
+              .getSingleOrNull();
+          final sync = ref.read(cloudSyncServiceProvider);
+          await sync.pushItem(updatedItem);
+          await sync.pushSerialNumbersForItem(updatedItem.id);
+          if (tx != null) {
+            await sync.pushTransaction(tx: tx, item: updatedItem, user: user);
+          }
+        }
+      }());
       ref.invalidate(dashboardSummaryProvider);
       if (mounted) {
         showAppSnackBar(

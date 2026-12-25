@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -259,11 +260,27 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
             notes: _notesCtrl.text,
           ),
         );
-        await ref
-            .read(cloudSyncServiceProvider)
-            .pushItem(updated, allowClearPhoto: _clearPhoto);
+        final clearPhotoFlag = _clearPhoto;
+        unawaited(
+          ref
+              .read(cloudSyncServiceProvider)
+              .pushItem(updated, allowClearPhoto: clearPhotoFlag),
+        );
         final allItems = await dao.getAllItems();
-        await NotificationService.instance.syncWarrantyReminders(allItems);
+        final isExpiringSoon = _expiryDate != null &&
+            updated.stock > 0 &&
+            !DateTime(_expiryDate!.year, _expiryDate!.month, _expiryDate!.day)
+                .isAfter(
+              DateTime.now()
+                  .add(const Duration(days: AppConstants.expiryWarningDays)),
+            );
+        unawaited(
+          NotificationService.instance.syncWarrantyReminders(
+            allItems,
+            showImmediateSummary: isExpiringSoon,
+            forceImmediate: isExpiringSoon,
+          ),
+        );
         ref.invalidate(dashboardSummaryProvider);
         if (mounted) {
           showAppSnackBar(context, 'Data barang berhasil diperbarui.');
@@ -298,35 +315,55 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
             createdByUserId: user.id,
           ),
         );
-        final sync = ref.read(cloudSyncServiceProvider);
-        await sync.pushItem(created);
-        await sync.pushSerialNumbersForItem(created.id);
+        // Tampilkan pop-up notifikasi SEKETIKA (tanpa menunggu upload Firestore).
         if (initialStock > 0) {
-          final db = ref.read(appDatabaseProvider);
-          final lastTx = await (db.select(db.stockTransactions)
-                ..where((t) => t.itemId.equals(created.id)))
-              .get();
-          if (lastTx.isNotEmpty) {
-            await sync.pushTransaction(
-              tx: lastTx.last,
-              item: created,
-              user: user,
-            );
-          }
-          await NotificationService.instance.showStockInNotification(
-            itemName: created.name,
-            quantity: initialStock,
-            newStock: created.stock,
-            actorName: user.name,
-            actorRole: UserRole.fromCode(user.role),
-            supplier: created.supplier,
-            unitPurchasePrice: isAdmin ? created.purchasePrice : null,
-            showPurchasePrice: isAdmin,
-            isNewItem: true,
+          unawaited(
+            NotificationService.instance.showStockInNotification(
+              itemName: created.name,
+              quantity: initialStock,
+              newStock: created.stock,
+              actorName: user.name,
+              actorRole: UserRole.fromCode(user.role),
+              supplier: created.supplier,
+              unitPurchasePrice: isAdmin ? created.purchasePrice : null,
+              showPurchasePrice: isAdmin,
+              isNewItem: true,
+            ),
           );
         }
         final allItems = await dao.getAllItems();
-        await NotificationService.instance.syncWarrantyReminders(allItems);
+        final isExpiringSoon = _expiryDate != null &&
+            created.stock > 0 &&
+            !DateTime(_expiryDate!.year, _expiryDate!.month, _expiryDate!.day)
+                .isAfter(
+              DateTime.now()
+                  .add(const Duration(days: AppConstants.expiryWarningDays)),
+            );
+        unawaited(
+          NotificationService.instance.syncWarrantyReminders(
+            allItems,
+            showImmediateSummary: isExpiringSoon,
+            forceImmediate: isExpiringSoon,
+          ),
+        );
+        unawaited(() async {
+          final sync = ref.read(cloudSyncServiceProvider);
+          await sync.pushItem(created);
+          await sync.pushSerialNumbersForItem(created.id);
+          if (initialStock > 0) {
+            final db = ref.read(appDatabaseProvider);
+            final lastTx = await (db.select(db.stockTransactions)
+                  ..where((t) => t.itemId.equals(created.id)))
+                .get();
+            if (lastTx.isNotEmpty) {
+              await sync.pushTransaction(
+                tx: lastTx.last,
+                item: created,
+                user: user,
+              );
+            }
+          }
+        }());
         ref.invalidate(dashboardSummaryProvider);
         if (mounted) {
           showAppSnackBar(context, 'Barang baru berhasil disimpan.');

@@ -5,10 +5,17 @@
     <!-- Izin instalasi pembaruan APK otomatis dari dalam aplikasi (GitHub Releases) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <!-- Izin notifikasi pop-up (Android 13+), getar, dan jadwal setelah restart -->
+    <!-- Izin notifikasi pop-up (Android 13+), getar, layanan latar belakang & layar kunci -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
     <!-- Izin kamera untuk scan barcode & foto barang -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -54,6 +61,13 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- Foreground service agar listener Firebase & notifikasi tetap hidup tanpa delay di latar belakang -->
+        <service
+            android:name=".SyncForegroundService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- Receiver notifikasi terjadwal agar pengingat garansi tetap aktif setelah HP restart -->
         <receiver

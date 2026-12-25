@@ -1,6 +1,7 @@
 import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -11,8 +12,9 @@ import 'package:timezone/timezone.dart' as tz;
 import '../constants/app_constants.dart';
 import '../database/app_database.dart';
 import '../utils/formatters.dart';
+import 'background_monitor_service.dart';
 
-/// Provider status aktif/nonaktif notifikasi pop-up lokal.
+/// Provider status aktif/nonaktif notifikasi pop-up latar belakang.
 final notificationsEnabledProvider =
     StateNotifierProvider<NotificationsEnabledNotifier, bool>((ref) {
   return NotificationsEnabledNotifier();
@@ -31,15 +33,18 @@ class NotificationsEnabledNotifier extends StateNotifier<bool> {
   Future<void> setEnabled(bool value) async {
     if (value) {
       await NotificationService.instance.requestPermission();
+      await BackgroundMonitorService.start();
+    } else {
+      await BackgroundMonitorService.stop();
     }
     await NotificationService.instance.setEnabled(value);
     if (mounted) state = value;
   }
 }
 
-/// Layanan notifikasi pop-up (heads-up banner ala WhatsApp) untuk Android.
-/// Bekerja 100% offline dengan `flutter_local_notifications` dan mendukung
-/// pengingat terjadwal di latar belakang untuk garansi/expired yang akan habis.
+/// Layanan notifikasi pop-up (heads-up banner ala WhatsApp) prioritas tinggi
+/// yang langsung tampil tanpa delay — baik sebelum login PIN, saat Admin/Karyawan,
+/// di latar belakang, maupun saat layar terkunci/mati.
 class NotificationService {
   NotificationService._();
 
@@ -47,23 +52,28 @@ class NotificationService {
 
   static const String _prefEnabled = 'notif_enabled';
   static const String _prefLastWarrantySummaryDate =
-      'notif_last_warranty_summary_date';
-  static const String _prefScheduledIds = 'notif_scheduled_warranty_ids';
+      'notif_last_warranty_summary_date_v2';
+  static const String _prefScheduledIds = 'notif_scheduled_warranty_ids_v2';
 
-  static const String _channelStockInId = 'artha_stock_in';
-  static const String _channelStockOutId = 'artha_stock_out';
-  static const String _channelWarrantyId = 'artha_warranty';
+  // Gunakan ID channel v2 agar Android membuat ulang channel dengan importance MAX,
+  // getar kuat, LED, suara, dan visibilitas layar kunci penuh.
+  static const String _channelStockInId = 'artha_stock_in_v2';
+  static const String _channelStockOutId = 'artha_stock_out_v2';
+  static const String _channelWarrantyId = 'artha_warranty_v2';
 
   static const int _warrantySummaryId = 19001;
   static const int _testNotificationId = 19999;
+
+  static final Int64List _vibrationPattern =
+      Int64List.fromList([0, 300, 120, 300]);
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
 
-  bool get _isAndroidSupported => !kIsWeb && Platform.isAndroid;
+  bool get _isAndroidSupported => !Platform.environment.containsKey('FLUTTER_TEST') && Platform.isAndroid;
 
-  /// Inisialisasi plugin notifikasi, timezone, dan channel prioritas tinggi.
+  /// Inisialisasi plugin notifikasi, timezone, dan channel prioritas maksimal.
   Future<void> initialize() async {
     if (_initialized || !_isAndroidSupported) return;
 
@@ -84,36 +94,48 @@ class NotificationService {
 
     if (androidPlugin != null) {
       await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           _channelStockInId,
-          'Barang Masuk',
+          'Barang Masuk (Instan)',
           description:
-              'Notifikasi pop-up saat ada barang masuk atau stok awal baru.',
+              'Pop-up instan tanpa delay saat barang masuk (termasuk layar terkunci).',
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
+          vibrationPattern: _vibrationPattern,
+          enableLights: true,
+          ledColor: const Color(0xFF15803D),
+          showBadge: true,
         ),
       );
       await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           _channelStockOutId,
-          'Barang Keluar & Terjual',
+          'Barang Keluar & Terjual (Instan)',
           description:
-              'Notifikasi pop-up saat barang keluar, terjual, retur, atau rusak.',
+              'Pop-up instan tanpa delay saat barang keluar/terjual (termasuk layar terkunci).',
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
+          vibrationPattern: _vibrationPattern,
+          enableLights: true,
+          ledColor: const Color(0xFFB91C1C),
+          showBadge: true,
         ),
       );
       await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           _channelWarrantyId,
-          'Peringatan Garansi / Expired',
+          'Peringatan Garansi / Expired (Instan)',
           description:
-              'Pengingat latar belakang ketika masa garansi atau expired barang hampir habis.',
+              'Pengingat instan & tepat waktu saat masa garansi/expired hampir habis.',
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
+          vibrationPattern: _vibrationPattern,
+          enableLights: true,
+          ledColor: const Color(0xFFB45309),
+          showBadge: true,
         ),
       );
     }
@@ -121,7 +143,7 @@ class NotificationService {
     _initialized = true;
   }
 
-  /// Meminta izin notifikasi runtime (wajib pada Android 13+).
+  /// Meminta izin notifikasi runtime (Android 13+) & izin alarm tepat waktu.
   Future<bool> requestPermission() async {
     if (!_isAndroidSupported) return false;
     await initialize();
@@ -130,6 +152,14 @@ class NotificationService {
     if (!status.isGranted) {
       status = await Permission.notification.request();
     }
+
+    try {
+      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      await androidPlugin?.requestExactAlarmsPermission();
+      await androidPlugin?.requestFullScreenIntentPermission();
+    } catch (_) {}
+
     return status.isGranted;
   }
 
@@ -153,19 +183,28 @@ class NotificationService {
     required String title,
     required String body,
     required String subText,
+    required Color ledColor,
   }) {
     return AndroidNotificationDetails(
       channelId,
       channelName,
       channelDescription: channelDescription,
       importance: Importance.max,
-      priority: Priority.high,
+      priority: Priority.max,
       playSound: true,
       enableVibration: true,
+      vibrationPattern: _vibrationPattern,
+      enableLights: true,
+      ledColor: ledColor,
+      ledOnMs: 600,
+      ledOffMs: 400,
+      fullScreenIntent: true,
       visibility: NotificationVisibility.public,
-      category: AndroidNotificationCategory.message,
+      category: AndroidNotificationCategory.alarm,
+      channelShowBadge: true,
       ticker: title,
       subText: subText,
+      autoCancel: true,
       styleInformation: BigTextStyleInformation(
         body,
         contentTitle: title,
@@ -174,7 +213,18 @@ class NotificationService {
     );
   }
 
-  /// Notifikasi pop-up saat Barang Masuk (atau stok awal barang baru).
+  Future<void> _showImmediate({
+    required int id,
+    required String title,
+    required String body,
+    required NotificationDetails details,
+  }) async {
+    // Nyalakan layar sebentar (3 detik) bila layar sedang mati agar pop-up langsung terlihat.
+    await BackgroundMonitorService.wakeScreen();
+    await _plugin.show(id, title, body, details);
+  }
+
+  /// Notifikasi pop-up instan saat Barang Masuk (atau stok awal barang baru).
   Future<void> showStockInNotification({
     required String itemName,
     required int quantity,
@@ -210,19 +260,20 @@ class NotificationService {
     final details = NotificationDetails(
       android: _buildHeadsUpDetails(
         channelId: _channelStockInId,
-        channelName: 'Barang Masuk',
-        channelDescription: 'Notifikasi pop-up saat ada barang masuk.',
+        channelName: 'Barang Masuk (Instan)',
+        channelDescription: 'Pop-up instan saat ada barang masuk.',
         title: title,
         body: body,
         subText: AppConstants.appName,
+        ledColor: const Color(0xFF15803D),
       ),
     );
 
     final id = DateTime.now().millisecondsSinceEpoch.remainder(100000) + 1000;
-    await _plugin.show(id, title, body, details);
+    await _showImmediate(id: id, title: title, body: body, details: details);
   }
 
-  /// Notifikasi pop-up saat Barang Keluar / Terjual.
+  /// Notifikasi pop-up instan saat Barang Keluar / Terjual.
   Future<void> showStockOutNotification({
     required String itemName,
     required int quantity,
@@ -256,23 +307,25 @@ class NotificationService {
     final details = NotificationDetails(
       android: _buildHeadsUpDetails(
         channelId: _channelStockOutId,
-        channelName: 'Barang Keluar & Terjual',
-        channelDescription: 'Notifikasi pop-up saat barang keluar/terjual.',
+        channelName: 'Barang Keluar & Terjual (Instan)',
+        channelDescription: 'Pop-up instan saat barang keluar/terjual.',
         title: title,
         body: body,
         subText: AppConstants.appName,
+        ledColor: const Color(0xFFB91C1C),
       ),
     );
 
     final id = DateTime.now().millisecondsSinceEpoch.remainder(100000) + 1000;
-    await _plugin.show(id, title, body, details);
+    await _showImmediate(id: id, title: title, body: body, details: details);
   }
 
-  /// Sinkronkan pengingat garansi/expired terjadwal di latar belakang
-  /// (H-30, H-7, H-1, dan Hari H pukul 09:00 WIB) dan opsional tampilkan ringkasan hari ini.
+  /// Sinkronkan pengingat garansi/expired terjadwal tepat waktu
+  /// (H-30, H-7, H-1, Hari H pukul 09:00 WIB) dan tampilkan ringkasan segera bila diminta.
   Future<void> syncWarrantyReminders(
     List<Item> items, {
     bool showImmediateSummary = false,
+    bool forceImmediate = false,
   }) async {
     if (!_isAndroidSupported || !await isEnabled()) return;
     await initialize();
@@ -299,7 +352,6 @@ class NotificationService {
         expiringNow.add(item);
       }
 
-      // Jadwalkan notifikasi pop-up latar belakang jam 09:00 WIB pada H-30, H-7, H-1, H-0.
       for (final daysBefore in milestones) {
         final triggerDay = expiryDay.subtract(Duration(days: daysBefore));
         final triggerDateTime = DateTime(
@@ -321,12 +373,13 @@ class NotificationService {
         final details = NotificationDetails(
           android: _buildHeadsUpDetails(
             channelId: _channelWarrantyId,
-            channelName: 'Peringatan Garansi / Expired',
+            channelName: 'Peringatan Garansi / Expired (Instan)',
             channelDescription:
-                'Pengingat latar belakang garansi barang hampir habis.',
+                'Pengingat tepat waktu garansi barang hampir habis.',
             title: title,
             body: body,
             subText: AppConstants.appName,
+            ledColor: const Color(0xFFB45309),
           ),
         );
 
@@ -337,31 +390,45 @@ class NotificationService {
             body,
             tz.TZDateTime.from(triggerDateTime, tz.local),
             details,
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
             uiLocalNotificationDateInterpretation:
                 UILocalNotificationDateInterpretation.absoluteTime,
           );
           scheduledIds.add(notifId.toString());
-        } catch (e) {
-          debugPrint('Gagal menjadwalkan notifikasi garansi: $e');
+        } catch (_) {
+          // Fallback jika izin exact alarm ditolak pengguna.
+          try {
+            await _plugin.zonedSchedule(
+              notifId,
+              title,
+              body,
+              tz.TZDateTime.from(triggerDateTime, tz.local),
+              details,
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+              uiLocalNotificationDateInterpretation:
+                  UILocalNotificationDateInterpretation.absoluteTime,
+            );
+            scheduledIds.add(notifId.toString());
+          } catch (e) {
+            debugPrint('Gagal menjadwalkan notifikasi garansi: $e');
+          }
         }
       }
     }
 
     await prefs.setStringList(_prefScheduledIds, scheduledIds);
 
-    // Tampilkan maksimal 1 ringkasan pop-up per hari saat pengguna membuka/login aplikasi.
     if (showImmediateSummary && expiringNow.isNotEmpty) {
       final todayKey = '${today.year}-${today.month}-${today.day}';
       final lastShown = prefs.getString(_prefLastWarrantySummaryDate);
-      if (lastShown != todayKey) {
+      if (forceImmediate || lastShown != todayKey) {
         await showWarrantySummaryNow(expiringNow);
         await prefs.setString(_prefLastWarrantySummaryDate, todayKey);
       }
     }
   }
 
-  /// Menampilkan pop-up ringkasan barang yang garansi/expired-nya hampir habis.
+  /// Menampilkan pop-up instan untuk barang yang garansi/expired-nya hampir habis atau sudah lewat.
   Future<void> showWarrantySummaryNow(List<Item> expiringItems) async {
     if (!_isAndroidSupported || expiringItems.isEmpty) return;
     await initialize();
@@ -382,7 +449,7 @@ class NotificationService {
 
     final count = expiringItems.length;
     final title = count == 1
-        ? 'Garansi Mau Habis: ${first.name}'
+        ? 'Garansi / Expired: ${first.name}'
         : '$count Barang Garansi Mau Habis';
     final body = count == 1
         ? '${first.name} (${first.stock} unit) berakhir $statusLabel (${AppFormatters.date(first.expiryDate!)}).'
@@ -391,38 +458,50 @@ class NotificationService {
     final details = NotificationDetails(
       android: _buildHeadsUpDetails(
         channelId: _channelWarrantyId,
-        channelName: 'Peringatan Garansi / Expired',
+        channelName: 'Peringatan Garansi / Expired (Instan)',
         channelDescription: 'Pengingat garansi barang hampir habis.',
         title: title,
         body: body,
         subText: AppConstants.appName,
+        ledColor: const Color(0xFFB45309),
       ),
     );
 
-    await _plugin.show(_warrantySummaryId, title, body, details);
+    await _showImmediate(
+      id: _warrantySummaryId,
+      title: title,
+      body: body,
+      details: details,
+    );
   }
 
-  /// Mengirim notifikasi uji coba agar pengguna bisa langsung mengecek banner pop-up.
+  /// Mengirim notifikasi uji coba untuk langsung mengecek pop-up & layar kunci.
   Future<void> sendTestNotification({required UserRole role}) async {
     if (!_isAndroidSupported) return;
     await requestPermission();
 
-    final title = 'Tes Notifikasi (${role.label})';
+    final title = 'Tes Notifikasi Instan (${role.label})';
     const body =
-        'Notifikasi pop-up CV Artha Techno aktif! Anda akan menerima pemberitahuan saat barang masuk, keluar/terjual, dan garansi mau habis.';
+        'Notifikasi pop-up CV Artha Techno aktif tanpa delay (termasuk latar belakang & layar terkunci)!';
 
     final details = NotificationDetails(
       android: _buildHeadsUpDetails(
         channelId: _channelStockInId,
-        channelName: 'Barang Masuk',
+        channelName: 'Barang Masuk (Instan)',
         channelDescription: 'Tes notifikasi pop-up CV Artha Techno.',
         title: title,
         body: body,
         subText: AppConstants.appName,
+        ledColor: const Color(0xFF15803D),
       ),
     );
 
-    await _plugin.show(_testNotificationId, title, body, details);
+    await _showImmediate(
+      id: _testNotificationId,
+      title: title,
+      body: body,
+      details: details,
+    );
   }
 
   Future<void> _cancelScheduledWarrantyNotifications() async {

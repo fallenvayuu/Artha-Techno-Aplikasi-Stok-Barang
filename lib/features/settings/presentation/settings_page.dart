@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/services/app_update_service.dart';
+import '../../../core/services/background_monitor_service.dart';
 import '../../../core/services/cloud_sync_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
@@ -25,6 +26,19 @@ class SettingsPage extends ConsumerStatefulWidget {
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _busy = false;
+  bool _batteryIgnored = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBatteryStatus();
+  }
+
+  Future<void> _checkBatteryStatus() async {
+    final ignored =
+        await BackgroundMonitorService.isIgnoringBatteryOptimizations();
+    if (mounted) setState(() => _batteryIgnored = ignored);
+  }
 
   Future<void> _backupDatabase() async {
     setState(() => _busy = true);
@@ -315,6 +329,35 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             : 'Notifikasi pop-up dimatikan.',
                       );
                     }
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Icon(
+                    Icons.battery_saver_rounded,
+                    color: _batteryIgnored
+                        ? AppTheme.successColor
+                        : AppTheme.warningColor,
+                  ),
+                  title: const Text('Bebas Pembatasan Baterai'),
+                  subtitle: Text(
+                    _batteryIgnored
+                        ? 'Aktif • Notifikasi tetap muncul saat layar mati/terkunci'
+                        : 'Ketuk agar HP tidak mematikan notifikasi di latar belakang',
+                  ),
+                  trailing: _batteryIgnored
+                      ? const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppTheme.successColor,
+                        )
+                      : const Icon(Icons.chevron_right_rounded),
+                  onTap: () async {
+                    await BackgroundMonitorService
+                        .requestIgnoreBatteryOptimizations();
+                    await Future<void>.delayed(
+                      const Duration(milliseconds: 800),
+                    );
+                    await _checkBatteryStatus();
                   },
                 ),
                 const Divider(height: 1),

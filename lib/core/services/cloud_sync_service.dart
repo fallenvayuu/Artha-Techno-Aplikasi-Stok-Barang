@@ -81,6 +81,7 @@ class CloudSyncService {
   static const String _prefDeviceId = 'cloud_sync_device_id';
   static const String _prefInitialPushDone = 'cloud_sync_initial_push_v2';
   static const String _prefAppliedTxIds = 'cloud_sync_applied_tx_ids';
+  static const String _prefLastNotifiedTxMs = 'cloud_sync_last_notified_tx_ms';
 
   static const String _colUsers = 'users';
   static const String _colItems = 'items';
@@ -91,7 +92,7 @@ class CloudSyncService {
   bool _firebaseReady = false;
   bool _started = false;
   String _deviceId = '';
-  bool _initialTxSnapshotSkipped = false;
+  int _lastNotifiedTxMs = 0;
   User? Function()? _getCurrentUser;
   SyncRefreshCallback? _onDataChanged;
 
@@ -155,6 +156,15 @@ class CloudSyncService {
       await prefs.setString(_prefDeviceId, savedDevice);
     }
     _deviceId = savedDevice;
+
+    final savedLastNotified = prefs.getInt(_prefLastNotifiedTxMs);
+    if (savedLastNotified == null) {
+      // Saat instalasi pertama, tandai waktu sekarang agar riwayat lama tidak membanjiri notif.
+      _lastNotifiedTxMs = DateTime.now().millisecondsSinceEpoch;
+      await prefs.setInt(_prefLastNotifiedTxMs, _lastNotifiedTxMs);
+    } else {
+      _lastNotifiedTxMs = savedLastNotified;
+    }
 
     final initialPushDone = prefs.getBool(_prefInitialPushDone) ?? false;
     if (!initialPushDone) {
@@ -383,7 +393,8 @@ class CloudSyncService {
       ),
     );
 
-    // 4. Stock transactions + notifikasi pop-up real-time antar HP
+    // 4. Stock transactions + notifikasi pop-up real-time tanpa delay antar HP
+    //    (aktif meskipun belum login PIN, layar terkunci/mati, atau baru bangun dari sleep).
     _subs.add(
       _firestore
           .collection(_colTransactions)
@@ -391,9 +402,6 @@ class CloudSyncService {
           .snapshots()
           .listen(
         (snapshot) async {
-          final isFirstBatch = !_initialTxSnapshotSkipped;
-          _initialTxSnapshotSkipped = true;
-
           bool changed = false;
           for (final change in snapshot.docChanges) {
             if (change.type != DocumentChangeType.added) continue;
@@ -402,12 +410,22 @@ class CloudSyncService {
             final fromOtherDevice = data['deviceId'] != _deviceId;
             if (!fromOtherDevice) continue;
 
+            final createdAtMs = (data['createdAtMs'] as num?)?.toInt() ?? 0;
+            final shouldNotify = createdAtMs > _lastNotifiedTxMs;
+
             final inserted = await _applyRemoteTransaction(
               change.doc.id,
               data,
-              notifyIfNew: !isFirstBatch,
+              notifyIfNew: shouldNotify,
             );
-            if (inserted) changed = true;
+            if (inserted) {
+              changed = true;
+              if (createdAtMs > _lastNotifiedTxMs) {
+                _lastNotifiedTxMs = createdAtMs;
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setInt(_prefLastNotifiedTxMs, _lastNotifiedTxMs);
+              }
+            }
           }
           if (changed) {
             _touchSynced();
@@ -870,12 +888,12 @@ class CloudSyncService {
 
     await _markTxApplied(remoteDocId);
 
-    // Kirim notifikasi pop-up ala WhatsApp ke HP ini sesuai peran pengguna yang sedang login.
+    // Kirim notifikasi pop-up instan ke HP ini (baik sebelum login PIN, Admin, maupun Karyawan).
+    // Harga beli/modal HANYA ditampilkan jika sedang login sebagai Admin.
     if (notifyIfNew) {
       final activeUser = _getCurrentUser?.call();
-      final viewerRole = activeUser != null
-          ? UserRole.fromCode(activeUser.role)
-          : UserRole.admin;
+      final isViewingAsAdmin = activeUser != null &&
+          UserRole.fromCode(activeUser.role) == UserRole.admin;
 
       if (type == TransactionType.masuk) {
         await NotificationService.instance.showStockInNotification(
@@ -886,7 +904,7 @@ class CloudSyncService {
           actorRole: UserRole.fromCode(userRole),
           supplier: partyName,
           unitPurchasePrice: unitPrice,
-          showPurchasePrice: viewerRole == UserRole.admin,
+          showPurchasePrice: isViewingAsAdmin,
         );
       } else if (type == TransactionType.keluar) {
         await NotificationService.instance.showStockOutNotification(
@@ -907,7 +925,10 @@ class CloudSyncService {
 
   Future<void> _refreshWarrantyReminders() async {
     final items = await _db.select(_db.items).get();
-    await NotificationService.instance.syncWarrantyReminders(items);
+    await NotificationService.instance.syncWarrantyReminders(
+      items,
+      showImmediateSummary: true,
+    );
   }
 
   Future<void> _markTxApplied(String docId) async {

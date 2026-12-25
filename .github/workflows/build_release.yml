@@ -60,21 +60,36 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
+          set -euo pipefail
           APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
           ls -lh "$APK_PATH"
+
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            echo "Release $TAG_NAME sudah ada, mengunggah ulang APK..."
+            echo "Release $TAG_NAME sudah ada, mengunggah ulang APK & memastikan published..."
+            SUCCESS=0
             for i in 1 2 3; do
-              gh release upload "$TAG_NAME" "$APK_PATH" --clobber && break
+              if gh release upload "$TAG_NAME" "$APK_PATH" --clobber; then
+                SUCCESS=1
+                break
+              fi
               echo "Retry upload ($i/3)..."
               sleep 10
             done
+            [ "$SUCCESS" -eq 1 ] || { echo "GAGAL upload APK setelah 3 percobaan"; exit 1; }
+            gh release edit "$TAG_NAME" --draft=false --latest
           else
+            SUCCESS=0
             for i in 1 2 3; do
-              gh release create "$TAG_NAME" "$APK_PATH" \
+              if gh release create "$TAG_NAME" "$APK_PATH" \
                 --title "CV Artha Techno $TAG_NAME" \
-                --generate-notes && break
+                --draft=false \
+                --latest \
+                --generate-notes; then
+                SUCCESS=1
+                break
+              fi
               echo "Retry create release ($i/3)..."
               sleep 10
             done
+            [ "$SUCCESS" -eq 1 ] || { echo "GAGAL membuat release setelah 3 percobaan"; exit 1; }
           fi

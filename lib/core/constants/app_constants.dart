@@ -33,9 +33,6 @@ enum UserRole {
 
 /// Kategori barang di CV Artha Techno.
 enum ItemCategory {
-  laptop('Laptop', 'Laptop', true),
-  pc('PC', 'PC', true),
-  printer('Printer', 'Printer', true),
   aksesori('Aksesori', 'Aksesori', false),
   sparepart('Sparepart', 'Sparepart', false);
 
@@ -49,6 +46,28 @@ enum ItemCategory {
       (e) => e.code.toLowerCase() == code.toLowerCase(),
       orElse: () => ItemCategory.aksesori,
     );
+  }
+}
+
+/// Tipe perangkat untuk barang (Laptop, Komputer, Printer).
+enum DeviceType {
+  laptop('Laptop', 'Laptop'),
+  komputer('Komputer', 'Komputer'),
+  printer('Printer', 'Printer');
+
+  const DeviceType(this.code, this.label);
+  final String code;
+  final String label;
+
+  static DeviceType fromCode(String code) {
+    final normalized = code.trim().toLowerCase();
+    if (normalized == 'pc' || normalized == 'komputer') {
+      return DeviceType.komputer;
+    }
+    if (normalized == 'printer') {
+      return DeviceType.printer;
+    }
+    return DeviceType.laptop;
   }
 }
 

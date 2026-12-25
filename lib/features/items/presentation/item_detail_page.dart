@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../core/database/app_database.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -304,12 +303,12 @@ class ItemDetailPage extends ConsumerWidget {
                       ),
                       _InfoRow(label: 'Kategori', value: item.category),
                       _InfoRow(
-                        label: 'Merek / Tipe',
-                        value: _dashIfEmpty(
-                          [item.brand, item.modelType]
-                              .where((e) => e.isNotEmpty)
-                              .join(' / '),
-                        ),
+                        label: 'Tipe',
+                        value: _dashIfEmpty(item.modelType),
+                      ),
+                      _InfoRow(
+                        label: 'Merek',
+                        value: _dashIfEmpty(item.brand),
                       ),
                       _InfoRow(label: 'Kondisi', value: item.condition),
                       _InfoRow(
@@ -337,43 +336,7 @@ class ItemDetailPage extends ConsumerWidget {
                 ),
               ),
 
-              // Spesifikasi (jika ada)
-              if (_hasSpecs(item)) ...[
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Spesifikasi',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        if (item.specProcessor.isNotEmpty)
-                          _InfoRow(
-                            label: 'Prosesor',
-                            value: item.specProcessor,
-                          ),
-                        if (item.specRam.isNotEmpty)
-                          _InfoRow(label: 'RAM', value: item.specRam),
-                        if (item.specStorage.isNotEmpty)
-                          _InfoRow(
-                            label: 'Penyimpanan',
-                            value: item.specStorage,
-                          ),
-                        if (item.specOther.isNotEmpty)
-                          _InfoRow(label: 'Lainnya', value: item.specOther),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-
-              // Nomor Seri per unit (Laptop, PC, Printer atau jika ada data SN)
+              // Nomor Seri per unit (jika ada data SN)
               serialsAsync.when(
                 loading: () => const SizedBox.shrink(),
                 error: (_, __) => const SizedBox.shrink(),
@@ -489,13 +452,6 @@ class ItemDetailPage extends ConsumerWidget {
         );
       },
     );
-  }
-
-  bool _hasSpecs(Item item) {
-    return item.specProcessor.isNotEmpty ||
-        item.specRam.isNotEmpty ||
-        item.specStorage.isNotEmpty ||
-        item.specOther.isNotEmpty;
   }
 
   String _dashIfEmpty(String value) => value.trim().isEmpty ? '-' : value.trim();

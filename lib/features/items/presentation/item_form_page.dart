@@ -44,11 +44,6 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
   late final TextEditingController _barcodeCtrl;
   late final TextEditingController _nameCtrl;
   late final TextEditingController _brandCtrl;
-  late final TextEditingController _typeCtrl;
-  late final TextEditingController _procCtrl;
-  late final TextEditingController _ramCtrl;
-  late final TextEditingController _storageCtrl;
-  late final TextEditingController _otherSpecCtrl;
   late final TextEditingController _purchasePriceCtrl;
   late final TextEditingController _salePriceCtrl;
   late final TextEditingController _stockCtrl;
@@ -59,6 +54,7 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
   late final TextEditingController _serialInputCtrl;
 
   late ItemCategory _category;
+  late DeviceType _deviceType;
   late ItemCondition _condition;
   late DateTime _entryDate;
   DateTime? _expiryDate;
@@ -76,11 +72,6 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
     );
     _nameCtrl = TextEditingController(text: item?.name ?? '');
     _brandCtrl = TextEditingController(text: item?.brand ?? '');
-    _typeCtrl = TextEditingController(text: item?.modelType ?? '');
-    _procCtrl = TextEditingController(text: item?.specProcessor ?? '');
-    _ramCtrl = TextEditingController(text: item?.specRam ?? '');
-    _storageCtrl = TextEditingController(text: item?.specStorage ?? '');
-    _otherSpecCtrl = TextEditingController(text: item?.specOther ?? '');
     _purchasePriceCtrl = TextEditingController(
       text: item != null && item.purchasePrice > 0
           ? AppFormatters.number(item.purchasePrice)
@@ -102,8 +93,16 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
     _notesCtrl = TextEditingController(text: item?.notes ?? '');
     _serialInputCtrl = TextEditingController();
 
-    _category =
-        item != null ? ItemCategory.fromCode(item.category) : ItemCategory.laptop;
+    _category = item != null
+        ? ItemCategory.fromCode(item.category)
+        : ItemCategory.aksesori;
+    _deviceType = item != null
+        ? DeviceType.fromCode(
+            (item.modelType.trim().isNotEmpty && item.modelType.trim() != '-')
+                ? item.modelType
+                : item.category,
+          )
+        : DeviceType.laptop;
     _condition =
         item != null ? ItemCondition.fromCode(item.condition) : ItemCondition.baru;
     _entryDate = item?.entryDate ?? DateTime.now();
@@ -116,11 +115,6 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
     _barcodeCtrl.dispose();
     _nameCtrl.dispose();
     _brandCtrl.dispose();
-    _typeCtrl.dispose();
-    _procCtrl.dispose();
-    _ramCtrl.dispose();
-    _storageCtrl.dispose();
-    _otherSpecCtrl.dispose();
     _purchasePriceCtrl.dispose();
     _salePriceCtrl.dispose();
     _stockCtrl.dispose();
@@ -245,11 +239,11 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
             name: _nameCtrl.text,
             category: _category,
             brand: _brandCtrl.text,
-            modelType: _typeCtrl.text,
-            specProcessor: _procCtrl.text,
-            specRam: _ramCtrl.text,
-            specStorage: _storageCtrl.text,
-            specOther: _otherSpecCtrl.text,
+            modelType: _deviceType.code,
+            specProcessor: '',
+            specRam: '',
+            specStorage: '',
+            specOther: '',
             condition: _condition,
             entryDate: _entryDate,
             expiryDate: _expiryDate,
@@ -282,11 +276,11 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
             name: _nameCtrl.text,
             category: _category,
             brand: _brandCtrl.text,
-            modelType: _typeCtrl.text,
-            specProcessor: _procCtrl.text,
-            specRam: _ramCtrl.text,
-            specStorage: _storageCtrl.text,
-            specOther: _otherSpecCtrl.text,
+            modelType: _deviceType.code,
+            specProcessor: '',
+            specRam: '',
+            specStorage: '',
+            specOther: '',
             condition: _condition,
             entryDate: _entryDate,
             expiryDate: _expiryDate,
@@ -492,7 +486,7 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
                     labelText: 'Nama Barang *',
-                    hintText: 'Contoh: Laptop ASUS VivoBook 14',
+                    hintText: 'Contoh: Keyboard Rexus / SSD NVMe 512GB',
                   ),
                   validator: (v) =>
                       AppValidators.requiredText(v, label: 'Nama barang'),
@@ -515,29 +509,30 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
                   },
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _brandCtrl,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(
-                          labelText: 'Merek',
-                          hintText: 'ASUS, Epson...',
+                DropdownButtonFormField<DeviceType>(
+                  key: ValueKey('type_$_deviceType'),
+                  initialValue: _deviceType,
+                  decoration: const InputDecoration(labelText: 'Tipe *'),
+                  items: DeviceType.values
+                      .map(
+                        (e) => DropdownMenuItem(
+                          value: e,
+                          child: Text(e.label),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _typeCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Tipe / Model',
-                          hintText: 'A1404ZA / L3210',
-                        ),
-                      ),
-                    ),
-                  ],
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) setState(() => _deviceType = value);
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _brandCtrl,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Merek',
+                    hintText: 'ASUS, Epson, Rexus...',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<ItemCondition>(
@@ -555,54 +550,6 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
                   onChanged: (value) {
                     if (value != null) setState(() => _condition = value);
                   },
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Spesifikasi
-            _SectionCard(
-              title: 'Spesifikasi (Opsional)',
-              children: [
-                TextFormField(
-                  controller: _procCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Prosesor',
-                    hintText: 'Contoh: Intel Core i5-1235U',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _ramCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'RAM',
-                          hintText: '8 GB DDR4',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _storageCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Penyimpanan',
-                          hintText: '512 GB SSD NVMe',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: _otherSpecCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Spesifikasi Lainnya',
-                    hintText: 'Layar, baterai, tinta, ukuran, dll.',
-                  ),
                 ),
               ],
             ),

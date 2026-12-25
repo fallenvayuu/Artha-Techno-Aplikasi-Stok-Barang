@@ -83,6 +83,9 @@ class ItemCard extends StatelessWidget {
                     Text(
                       [
                         item.category,
+                        if (item.modelType.trim().isNotEmpty &&
+                            item.modelType.trim() != '-')
+                          item.modelType.trim(),
                         if (item.brand.isNotEmpty) item.brand,
                         item.condition,
                       ].join(' • '),
@@ -182,6 +185,7 @@ class ItemCard extends StatelessWidget {
       case 'laptop':
         return Icons.laptop_mac_rounded;
       case 'pc':
+      case 'komputer':
         return Icons.desktop_windows_rounded;
       case 'printer':
         return Icons.print_rounded;

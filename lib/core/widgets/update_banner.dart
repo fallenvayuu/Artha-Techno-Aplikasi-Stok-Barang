@@ -87,7 +87,7 @@ class UpdateBannerCard extends ConsumerWidget {
   }
 }
 
-/// Dialog detail versi baru + progres unduhan APK otomatis.
+/// Dialog detail versi baru + progres unduhan APK otomatis (dengan tombol Batal & retry).
 Future<void> showUpdateDialog(BuildContext context, AppUpdateInfo info) {
   return showDialog<void>(
     context: context,
@@ -107,21 +107,31 @@ class _UpdateDownloadDialog extends StatefulWidget {
 class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog> {
   bool _downloading = false;
   double _progress = 0;
+  int _receivedBytes = 0;
+  int _totalBytes = 0;
   String? _error;
+
+  String _formatMb(int bytes) => (bytes / (1024 * 1024)).toStringAsFixed(1);
 
   Future<void> _startDownload() async {
     setState(() {
       _downloading = true;
       _progress = 0;
+      _receivedBytes = 0;
+      _totalBytes = widget.info.apkSizeBytes;
       _error = null;
     });
 
     try {
       await AppUpdateService.instance.downloadAndInstall(
         widget.info,
-        onProgress: (progress, _, __) {
+        onProgress: (progress, received, total) {
           if (mounted) {
-            setState(() => _progress = progress);
+            setState(() {
+              _progress = progress;
+              _receivedBytes = received;
+              _totalBytes = total;
+            });
           }
         },
       );
@@ -136,16 +146,34 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog> {
       if (mounted) {
         setState(() {
           _downloading = false;
-          _error = e.toString().replaceFirst('Bad state: ', '');
+          _error = e
+              .toString()
+              .replaceFirst('Bad state: ', '')
+              .replaceFirst('TimeoutException: ', '');
         });
       }
     }
+  }
+
+  void _cancel() {
+    AppUpdateService.instance.cancelDownload();
+    setState(() {
+      _downloading = false;
+      _error = 'Unduhan dibatalkan.';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final info = widget.info;
+    final notes = info.cleanReleaseNotes;
+
+    final progressLabel = _totalBytes > 0
+        ? 'Mengunduh... ${_formatMb(_receivedBytes)} / ${_formatMb(_totalBytes)} MB (${(_progress * 100).toStringAsFixed(0)}%)'
+        : (_receivedBytes > 0
+            ? 'Mengunduh... ${_formatMb(_receivedBytes)} MB'
+            : 'Menghubungkan ke server GitHub...');
 
     return PopScope(
       canPop: !_downloading,
@@ -170,7 +198,7 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog> {
                 '${info.formattedSize.isNotEmpty ? ' • ${info.formattedSize}' : ''}',
                 style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
               ),
-              if (info.releaseNotes.isNotEmpty) ...[
+              if (notes.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 const Text(
                   'Perubahan:',
@@ -178,18 +206,28 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  info.releaseNotes,
+                  notes,
                   style: const TextStyle(fontSize: 13),
                 ),
               ],
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.amber.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Text(
+                  'Tips: Jika muncul "paket bentrok", hapus versi lama sekali saja (data di cloud tetap aman), lalu pasang APK ini.',
+                  style: TextStyle(fontSize: 11.5),
+                ),
+              ),
               if (_downloading) ...[
                 const SizedBox(height: 16),
                 LinearProgressIndicator(value: _progress > 0 ? _progress : null),
                 const SizedBox(height: 6),
                 Text(
-                  _progress > 0
-                      ? 'Mengunduh APK... ${(_progress * 100).toStringAsFixed(0)}%'
-                      : 'Menyiapkan unduhan...',
+                  progressLabel,
                   style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -207,20 +245,26 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog> {
           ),
         ),
         actions: [
-          if (!_downloading)
+          if (_downloading)
+            TextButton(
+              onPressed: _cancel,
+              child: const Text('Batal'),
+            )
+          else ...[
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('Nanti'),
             ),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF2196F3),
-              foregroundColor: Colors.white,
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF2196F3),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: _startDownload,
+              icon: const Icon(Icons.download_rounded),
+              label: Text(_error != null ? 'Coba Lagi' : 'Unduh & Pasang'),
             ),
-            onPressed: _downloading ? null : _startDownload,
-            icon: const Icon(Icons.download_rounded),
-            label: Text(_downloading ? 'Mengunduh...' : 'Unduh & Pasang'),
-          ),
+          ],
         ],
       ),
     );

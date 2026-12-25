@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Versi rilis (contoh: v1.0.1)'
+        description: 'Versi rilis (contoh: v1.0.2)'
         required: true
-        default: 'v1.0.1'
+        default: 'v1.0.2'
 
 permissions:
   contents: write
@@ -44,16 +44,37 @@ jobs:
             echo "Secret GOOGLE_SERVICES_JSON_BASE64 kosong, menggunakan file di repo."
           fi
 
+      - name: Restore release keystore (agar update tidak pernah bentrok)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > android/app/artha-release.jks
+            echo "ARTHA_KEYSTORE_PATH=$PWD/android/app/artha-release.jks" >> "$GITHUB_ENV"
+            echo "Restored persistent release keystore."
+          else
+            echo "PERINGATAN: Secret KEYSTORE_BASE64 belum diset, memakai debug keystore runner."
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Generate Drift database code
         run: dart run build_runner build
 
-      - name: Build release APK (arm64 - ringan & cepat)
-        run: flutter build apk --release --target-platform android-arm64 --build-name=${TAG_NAME#v}
+      - name: Build release APK (arm64 + versionCode otomatis naik)
+        run: |
+          BUILD_NUM=$((10 + GITHUB_RUN_NUMBER))
+          echo "Building version ${TAG_NAME#v} (build $BUILD_NUM)..."
+          flutter build apk --release \
+            --target-platform android-arm64 \
+            --build-name="${TAG_NAME#v}" \
+            --build-number="$BUILD_NUM"
         env:
           TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
+          ARTHA_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ARTHA_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ARTHA_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
       - name: Publish GitHub Release with APK
         env:

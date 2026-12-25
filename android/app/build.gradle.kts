@@ -31,11 +31,36 @@ android {
         versionName = flutter.versionName
     }
 
+    val releaseStorePath = System.getenv("ARTHA_KEYSTORE_PATH")
+    val releaseStorePassword = System.getenv("ARTHA_KEYSTORE_PASSWORD")
+    val releaseKeyAlias = System.getenv("ARTHA_KEY_ALIAS")
+    val releaseKeyPassword = System.getenv("ARTHA_KEY_PASSWORD")
+    val hasReleaseSigning = !releaseStorePath.isNullOrBlank() &&
+        !releaseStorePassword.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank() &&
+        file(releaseStorePath).exists()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStorePath)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Menggunakan keystore permanen jika tersedia (GitHub Secrets),
+            // atau fallback ke debug keystore untuk build lokal.
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

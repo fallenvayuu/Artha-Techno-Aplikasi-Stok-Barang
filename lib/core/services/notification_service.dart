@@ -85,7 +85,7 @@ class NotificationService {
     }
 
     const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('ic_stat_notification');
     const initSettings = InitializationSettings(android: androidSettings);
     await _plugin.initialize(initSettings);
 
@@ -189,6 +189,9 @@ class NotificationService {
       channelId,
       channelName,
       channelDescription: channelDescription,
+      icon: 'ic_stat_notification',
+      color: const Color(0xFF1098DB),
+      largeIcon: const DrawableResourceAndroidBitmap('ic_notification_large'),
       importance: Importance.max,
       priority: Priority.max,
       playSound: true,

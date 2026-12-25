@@ -15,6 +15,7 @@ import 'features/auth/presentation/login_pin_page.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/dashboard/providers/dashboard_provider.dart';
 import 'features/reports/providers/reports_provider.dart';
+import 'features/splash/presentation/splash_screen.dart';
 
 class ArthaTechnoApp extends ConsumerStatefulWidget {
   const ArthaTechnoApp({super.key});
@@ -25,11 +26,13 @@ class ArthaTechnoApp extends ConsumerStatefulWidget {
 
 class _ArthaTechnoAppState extends ConsumerState<ArthaTechnoApp>
     with WidgetsBindingObserver {
+  bool _splashFadingOut = false;
+  bool _splashRemoved = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    Future.microtask(_bootstrapRealtimeAlerts);
   }
 
   @override
@@ -48,18 +51,24 @@ class _ArthaTechnoAppState extends ConsumerState<ArthaTechnoApp>
 
   /// Menyalakan izin, layanan latar belakang, pengingat garansi, dan listener Firebase
   /// SEGERA saat aplikasi dibuka (bahkan SEBELUM pengguna memasukkan PIN).
-  Future<void> _bootstrapRealtimeAlerts() async {
+  Future<void> _bootstrapRealtimeAlerts(
+    SplashProgressCallback onProgress,
+  ) async {
+    onProgress(0.15, 'Menyiapkan aplikasi...');
     try {
       await NotificationService.instance.requestPermission();
       await _ensureMonitorRunning();
 
+      onProgress(0.45, 'Memuat data stok...');
       final items = await ref.read(itemDaoProvider).getAllItems();
       await NotificationService.instance.syncWarrantyReminders(
         items,
         showImmediateSummary: true,
       );
+      onProgress(0.72, 'Memuat data stok...');
     } catch (_) {}
 
+    onProgress(0.84, 'Hampir selesai...');
     await ref.read(cloudSyncServiceProvider).start(
           getCurrentUser: () => ref.read(currentUserProvider),
           onDataChanged: () {
@@ -67,6 +76,11 @@ class _ArthaTechnoAppState extends ConsumerState<ArthaTechnoApp>
             ref.invalidate(reportSummaryProvider);
           },
         );
+  }
+
+  void _handleSplashCompleted() {
+    if (!mounted || _splashFadingOut) return;
+    setState(() => _splashFadingOut = true);
   }
 
   Future<void> _ensureMonitorRunning() async {
@@ -79,6 +93,8 @@ class _ArthaTechnoAppState extends ConsumerState<ArthaTechnoApp>
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider);
+    final destination =
+        currentUser == null ? const LoginPinPage() : const AppScaffold();
 
     return MaterialApp(
       title: AppConstants.appName,
@@ -94,7 +110,33 @@ class _ArthaTechnoAppState extends ConsumerState<ArthaTechnoApp>
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: currentUser == null ? const LoginPinPage() : const AppScaffold(),
+      home: Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeFocus(
+            excluding: !_splashRemoved && !_splashFadingOut,
+            child: destination,
+          ),
+          if (!_splashRemoved)
+            IgnorePointer(
+              ignoring: _splashFadingOut,
+              child: AnimatedOpacity(
+                opacity: _splashFadingOut ? 0.0 : 1.0,
+                duration: const Duration(milliseconds: 500),
+                curve: Curves.easeOut,
+                onEnd: () {
+                  if (_splashFadingOut && mounted && !_splashRemoved) {
+                    setState(() => _splashRemoved = true);
+                  }
+                },
+                child: SplashScreen(
+                  onLoad: _bootstrapRealtimeAlerts,
+                  onCompleted: _handleSplashCompleted,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -119,7 +119,8 @@ class SyncForegroundService : Service() {
         val pendingIntent = PendingIntent.getActivity(this, 0, launchIntent, pendingFlags)
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_notification)
+            .setColor(0xFF1098DB.toInt())
             .setContentTitle("CV Artha Techno • Pemantau Aktif")
             .setContentText("Siap menerima notifikasi barang masuk, keluar & garansi tanpa delay")
             .setOngoing(true)

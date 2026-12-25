@@ -59,6 +59,11 @@ jobs:
             CLEAN_KEY_PASS="$(printf '%s' "$RAW_KEY_PASS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
 
             echo "Keystore bytes: $(wc -c < android/app/artha-release.jks)"
+            echo "Keystore SHA256: $(sha256sum android/app/artha-release.jks | awk '{print toupper($1)}')"
+            echo "Expected SHA256: 30148A3419239AC6F93150DCD0125E6C16801C00A9E414CD2CB4C4FD88666C6B"
+            echo "Storepass length: ${#CLEAN_STORE_PASS} | Keypass length: ${#CLEAN_KEY_PASS} | Alias: $CLEAN_KEY_ALIAS"
+            echo "Java version:"
+            java -version
             echo "Verifying keystore integrity & password..."
             keytool -list \
               -keystore android/app/artha-release.jks \

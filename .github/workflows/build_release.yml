@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Versi rilis (contoh: v1.0.2)'
+        description: 'Versi rilis (contoh: v1.0.4)'
         required: true
-        default: 'v1.0.2'
+        default: 'v1.0.4'
 
 permissions:
   contents: write
@@ -38,20 +38,39 @@ jobs:
           GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           if [ -n "$GOOGLE_SERVICES_B64" ]; then
-            echo "$GOOGLE_SERVICES_B64" | base64 --decode > android/app/google-services.json
+            printf '%s' "$GOOGLE_SERVICES_B64" | tr -d '[:space:]' | base64 --decode > android/app/google-services.json
             echo "Restored android/app/google-services.json from secret."
           else
             echo "Secret GOOGLE_SERVICES_JSON_BASE64 kosong, menggunakan file di repo."
           fi
 
-      - name: Restore release keystore (agar update tidak pernah bentrok)
+      - name: Restore & verify release keystore (agar update tidak pernah bentrok)
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          RAW_STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          RAW_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          RAW_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > android/app/artha-release.jks
+            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > android/app/artha-release.jks
+            CLEAN_STORE_PASS="$(printf '%s' "$RAW_STORE_PASS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            CLEAN_KEY_ALIAS="$(printf '%s' "$RAW_KEY_ALIAS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            CLEAN_KEY_PASS="$(printf '%s' "$RAW_KEY_PASS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+
+            echo "Keystore bytes: $(wc -c < android/app/artha-release.jks)"
+            echo "Verifying keystore integrity & password..."
+            keytool -list \
+              -keystore android/app/artha-release.jks \
+              -storepass "$CLEAN_STORE_PASS" \
+              -keypass "$CLEAN_KEY_PASS" \
+              -alias "$CLEAN_KEY_ALIAS"
+
             echo "ARTHA_KEYSTORE_PATH=$PWD/android/app/artha-release.jks" >> "$GITHUB_ENV"
-            echo "Restored persistent release keystore."
+            echo "ARTHA_KEYSTORE_PASSWORD=$CLEAN_STORE_PASS" >> "$GITHUB_ENV"
+            echo "ARTHA_KEY_ALIAS=$CLEAN_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "ARTHA_KEY_PASSWORD=$CLEAN_KEY_PASS" >> "$GITHUB_ENV"
+            echo "Keystore verified OK."
           else
             echo "PERINGATAN: Secret KEYSTORE_BASE64 belum diset, memakai debug keystore runner."
           fi
@@ -72,9 +91,6 @@ jobs:
             --build-number="$BUILD_NUM"
         env:
           TAG_NAME: ${{ github.event.inputs.tag || github.ref_name }}
-          ARTHA_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          ARTHA_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          ARTHA_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
       - name: Publish GitHub Release with APK
         env:

@@ -79,15 +79,21 @@ jobs:
             -keystore android/app/artha-release.jks \
             -storepass "$CLEAN_STORE_PASS" \
             -keypass "$CLEAN_KEY_PASS" \
-            -alias "$CLEAN_KEY_ALIAS" >/dev/null 2>&1; then
+            -alias "$CLEAN_KEY_ALIAS"; then
             echo "ARTHA_KEYSTORE_PATH=$PWD/android/app/artha-release.jks" >> "$GITHUB_ENV"
             echo "ARTHA_KEYSTORE_PASSWORD=$CLEAN_STORE_PASS" >> "$GITHUB_ENV"
             echo "ARTHA_KEY_ALIAS=$CLEAN_KEY_ALIAS" >> "$GITHUB_ENV"
             echo "ARTHA_KEY_PASSWORD=$CLEAN_KEY_PASS" >> "$GITHUB_ENV"
             echo "Keystore permanen valid dan aktif!"
           else
-            rm -f android/app/artha-release.jks
-            echo "::warning::Keystore secret tidak cocok dengan password/file lokal — fallback sementara ke debug keystore runner agar build tetap hijau."
+            echo "=== DIAGNOSTIK KEYSTORE ==="
+            echo "storepass len: ${#CLEAN_STORE_PASS} | keypass len: ${#CLEAN_KEY_PASS} | alias len: ${#CLEAN_KEY_ALIAS}"
+            echo "Testing keytool WITHOUT -keypass:"
+            keytool -list -keystore android/app/artha-release.jks -storepass "$CLEAN_STORE_PASS" -alias "$CLEAN_KEY_ALIAS" || true
+            echo "Testing keytool WITHOUT -alias:"
+            keytool -list -keystore android/app/artha-release.jks -storepass "$CLEAN_STORE_PASS" || true
+            echo "GAGAL verifikasi keystore permanen — menghentikan build agar APK tidak bentrok!"
+            exit 1
           fi
 
       - name: Install dependencies

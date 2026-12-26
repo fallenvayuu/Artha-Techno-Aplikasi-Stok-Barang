@@ -77,6 +77,7 @@ class CloudSyncService {
   final Ref _ref;
 
   static const String _prefDeviceId = 'cloud_sync_device_id';
+  static const String _prefLegacyCleanupDone = 'legacy_stock_cleanup_done_v1';
   static const String _prefLastNotifiedLogMs =
       'cloud_sync_last_notified_service_log_ms_v1';
 
@@ -169,6 +170,20 @@ class CloudSyncService {
 
     _attachListeners();
     unawaited(syncNow());
+    unawaited(_runLegacyStockCleanupOnce());
+  }
+
+  /// Membersihkan koleksi stok & foto lama di Firebase secara otomatis satu kali
+  /// tanpa menghapus database Firebase, koleksi `users`, maupun data servis baru.
+  Future<void> _runLegacyStockCleanupOnce() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_prefLegacyCleanupDone) ?? false) return;
+      await cleanupLegacyStockCollections();
+      await prefs.setBool(_prefLegacyCleanupDone, true);
+    } catch (e) {
+      debugPrint('Auto legacy stock cleanup skipped: $e');
+    }
   }
 
   void _attachListeners() {

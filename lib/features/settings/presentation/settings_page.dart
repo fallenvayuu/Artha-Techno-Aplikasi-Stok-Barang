@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/services/app_update_service.dart';
-import '../../../core/services/background_monitor_service.dart';
 import '../../../core/services/cloud_sync_service.dart';
 import '../../../core/services/native_alarm_service.dart';
 import '../../../core/services/notification_service.dart';
@@ -15,9 +14,7 @@ import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/update_banner.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../reports/presentation/reports_page.dart';
-import '../../reports/providers/reports_provider.dart';
 import '../../services/presentation/widgets/tone_picker_sheet.dart';
-import '../services/backup_service.dart';
 import 'manage_users_page.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
@@ -28,123 +25,6 @@ class SettingsPage extends ConsumerStatefulWidget {
 }
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
-  bool _busy = false;
-  bool _batteryIgnored = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkBatteryStatus();
-  }
-
-  Future<void> _checkBatteryStatus() async {
-    final ignored =
-        await BackgroundMonitorService.isIgnoringBatteryOptimizations();
-    if (mounted) setState(() => _batteryIgnored = ignored);
-  }
-
-  Future<void> _backupDatabase() async {
-    setState(() => _busy = true);
-    try {
-      final db = ref.read(appDatabaseProvider);
-      await BackupService.createAndShareBackup(db);
-      if (mounted) {
-        showAppSnackBar(context, 'File backup siap disimpan / dibagikan.');
-      }
-    } catch (e) {
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          'Gagal membuat backup: ${e.toString().replaceFirst('Bad state: ', '')}',
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _restoreDatabase() async {
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Restore Database?',
-      message:
-          'Data saat ini akan diganti dengan isi file backup yang Anda pilih.',
-      confirmLabel: 'Pilih File Backup',
-      destructive: true,
-    );
-    if (!confirmed) return;
-
-    setState(() => _busy = true);
-    try {
-      final sourcePath = await BackupService.pickAndValidateBackupFile();
-      if (sourcePath == null) return;
-
-      final db = ref.read(appDatabaseProvider);
-      await db.close();
-      await BackupService.replaceDatabaseFile(sourcePath);
-
-      ref.invalidate(appDatabaseProvider);
-      ref.invalidate(serviceReportSummaryProvider);
-      ref.read(currentUserProvider.notifier).logout();
-
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          'Restore database berhasil. Silakan login kembali dengan PIN.',
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          'Gagal restore: ${e.toString().replaceFirst('Bad state: ', '')}',
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _cleanupLegacyCloudData() async {
-    final ok = await showConfirmDialog(
-      context,
-      title: 'Hapus Barang & Foto Lama di Firebase?',
-      message:
-          'Tindakan ini HANYA menghapus koleksi lama (items, item_photos, deleted_items, serial_numbers, stock_transactions).\n\n'
-          'Database Firebase, akun pengguna (users), dan seluruh data servis TIDAK disentuh.',
-      confirmLabel: 'Hapus Data Lama',
-      destructive: true,
-    );
-    if (!ok) return;
-
-    setState(() => _busy = true);
-    try {
-      final count = await ref
-          .read(cloudSyncServiceProvider)
-          .cleanupLegacyStockCollections();
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          count == 0
-              ? 'Tidak ada data barang & foto lama tersisa di Firebase.'
-              : 'Berhasil menghapus $count dokumen barang/foto lama di Firebase.',
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          'Gagal membersihkan cloud: $e',
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
@@ -290,70 +170,45 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
           const SizedBox(height: 8),
           Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: Icon(
-                    syncStatus.available
-                        ? Icons.cloud_done_outlined
-                        : Icons.cloud_off_outlined,
-                    color: syncStatus.available
-                        ? AppTheme.successColor
-                        : cs.onSurfaceVariant,
-                  ),
-                  title: Text(
-                    syncStatus.syncing
-                        ? 'Menyinkronkan data...'
-                        : syncStatus.message,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(
-                    syncStatus.lastSyncedAt != null
-                        ? 'Terakhir sinkron: ${AppFormatters.dateTime(syncStatus.lastSyncedAt!)}'
-                        : 'Input servisan otomatis muncul di ke-2 HP',
-                  ),
-                  trailing: syncStatus.syncing
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : IconButton(
-                          tooltip: 'Sinkronkan Sekarang',
-                          icon: const Icon(Icons.sync_rounded),
-                          onPressed: () async {
-                            await ref.read(cloudSyncServiceProvider).syncNow();
-                            if (mounted) {
-                              showAppSnackBar(
-                                context,
-                                'Sinkronisasi cloud selesai.',
-                              );
-                            }
-                          },
-                        ),
-                ),
-                if (isAdmin) ...[
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      Icons.cleaning_services_outlined,
-                      color: AppTheme.warningColor,
+            child: ListTile(
+              leading: Icon(
+                syncStatus.available
+                    ? Icons.cloud_done_outlined
+                    : Icons.cloud_off_outlined,
+                color: syncStatus.available
+                    ? AppTheme.successColor
+                    : cs.onSurfaceVariant,
+              ),
+              title: Text(
+                syncStatus.syncing
+                    ? 'Menyinkronkan data...'
+                    : syncStatus.message,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                syncStatus.lastSyncedAt != null
+                    ? 'Terakhir sinkron: ${AppFormatters.dateTime(syncStatus.lastSyncedAt!)}'
+                    : 'Input servisan otomatis muncul di ke-2 HP',
+              ),
+              trailing: syncStatus.syncing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : IconButton(
+                      tooltip: 'Sinkronkan Sekarang',
+                      icon: const Icon(Icons.sync_rounded),
+                      onPressed: () async {
+                        await ref.read(cloudSyncServiceProvider).syncNow();
+                        if (mounted) {
+                          showAppSnackBar(
+                            context,
+                            'Sinkronisasi cloud selesai.',
+                          );
+                        }
+                      },
                     ),
-                    title: const Text('Hapus Data Barang & Foto Lama (Cloud)'),
-                    subtitle: const Text(
-                      'Hanya menghapus koleksi stok & foto lama; akun & servis tetap aman',
-                    ),
-                    trailing: _busy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.chevron_right_rounded),
-                    onTap: _busy ? null : _cleanupLegacyCloudData,
-                  ),
-                ],
-              ],
             ),
           ),
 
@@ -394,35 +249,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             : 'Alarm & notifikasi pop-up dimatikan.',
                       );
                     }
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Icon(
-                    Icons.battery_saver_rounded,
-                    color: _batteryIgnored
-                        ? AppTheme.successColor
-                        : AppTheme.warningColor,
-                  ),
-                  title: const Text('Bebas Pembatasan Baterai'),
-                  subtitle: Text(
-                    _batteryIgnored
-                        ? 'Aktif • Alarm tetap muncul saat layar mati/terkunci'
-                        : 'Ketuk agar HP tidak mematikan alarm di latar belakang',
-                  ),
-                  trailing: _batteryIgnored
-                      ? const Icon(
-                          Icons.check_circle_rounded,
-                          color: AppTheme.successColor,
-                        )
-                      : const Icon(Icons.chevron_right_rounded),
-                  onTap: () async {
-                    await BackgroundMonitorService
-                        .requestIgnoreBatteryOptimizations();
-                    await Future<void>.delayed(
-                      const Duration(milliseconds: 800),
-                    );
-                    await _checkBatteryStatus();
                   },
                 ),
                 const Divider(height: 1),
@@ -494,57 +320,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       );
                     }
                   },
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 18),
-
-          Text(
-            'Database Offline (SQLite)',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.backup_outlined),
-                  title: const Text('Backup Database'),
-                  subtitle: const Text(
-                    'Simpan atau bagikan file .sqlite ke Drive / WhatsApp / memori',
-                  ),
-                  trailing: _busy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.chevron_right_rounded),
-                  onTap: _busy ? null : _backupDatabase,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Icon(
-                    Icons.restore_rounded,
-                    color: isAdmin ? AppTheme.warningColor : cs.outline,
-                  ),
-                  title: Text(
-                    'Restore Database',
-                    style: TextStyle(
-                      color: isAdmin ? null : cs.onSurfaceVariant,
-                    ),
-                  ),
-                  subtitle: Text(
-                    isAdmin
-                        ? 'Pulihkan data dari file backup .sqlite / .db'
-                        : 'Hanya dapat dilakukan oleh Admin',
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: (_busy || !isAdmin) ? null : _restoreDatabase,
                 ),
               ],
             ),

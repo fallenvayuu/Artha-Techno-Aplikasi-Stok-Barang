@@ -54,6 +54,7 @@ class NotificationService {
   static final NotificationService instance = NotificationService._();
 
   static const String _prefEnabled = 'notif_enabled';
+  static const String _prefBatteryPrompted = 'battery_opt_prompted_v1';
   static const String _prefLastOverdueSummaryDate =
       'notif_last_service_overdue_date_v3';
   static const String _prefLegacyScheduledIds = 'notif_scheduled_service_ids_v3';
@@ -145,6 +146,20 @@ class NotificationService {
           AndroidFlutterLocalNotificationsPlugin>();
       await androidPlugin?.requestExactAlarmsPermission();
       await androidPlugin?.requestFullScreenIntentPermission();
+    } catch (_) {}
+
+    // Jalankan izin bebas pembatasan baterai secara otomatis di balik layar (sekali bila belum aktif).
+    try {
+      final ignored =
+          await BackgroundMonitorService.isIgnoringBatteryOptimizations();
+      if (!ignored) {
+        final prefs = await SharedPreferences.getInstance();
+        final prompted = prefs.getBool(_prefBatteryPrompted) ?? false;
+        if (!prompted) {
+          await prefs.setBool(_prefBatteryPrompted, true);
+          await BackgroundMonitorService.requestIgnoreBatteryOptimizations();
+        }
+      }
     } catch (_) {}
 
     return status.isGranted;

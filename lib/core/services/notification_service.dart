@@ -14,6 +14,7 @@ import '../database/app_database.dart';
 import '../utils/formatters.dart';
 import '../utils/service_alarm_helper.dart';
 import 'background_monitor_service.dart';
+import 'native_alarm_service.dart';
 
 /// Provider status aktif/nonaktif notifikasi & alarm pop-up latar belakang.
 final notificationsEnabledProvider =
@@ -34,17 +35,19 @@ class NotificationsEnabledNotifier extends StateNotifier<bool> {
   Future<void> setEnabled(bool value) async {
     if (value) {
       await NotificationService.instance.requestPermission();
-      await BackgroundMonitorService.start();
     } else {
-      await BackgroundMonitorService.stop();
+      await NativeAlarmService.instance.cancelAllServiceAlarms();
     }
+    // Pastikan notifikasi permanen lama "Pemantau Aktif" selalu mati & bersih.
+    await BackgroundMonitorService.stop();
     await NotificationService.instance.setEnabled(value);
     if (mounted) state = value;
   }
 }
 
-/// Layanan notifikasi pop-up instan & alarm jadwal servis tepat waktu
-/// (tetap muncul sebelum login PIN, di latar belakang, dan saat layar terkunci/mati).
+/// Layanan notifikasi pop-up instan untuk update servis & penghubung ke
+/// engine alarm native (`AlarmManager.setAlarmClock` + `AlarmAlertActivity` bersuara).
+/// Tidak pernah menampilkan notifikasi "sedang memantau" permanen.
 class NotificationService {
   NotificationService._();
 
@@ -53,15 +56,12 @@ class NotificationService {
   static const String _prefEnabled = 'notif_enabled';
   static const String _prefLastOverdueSummaryDate =
       'notif_last_service_overdue_date_v3';
-  static const String _prefScheduledIds = 'notif_scheduled_service_ids_v3';
+  static const String _prefLegacyScheduledIds = 'notif_scheduled_service_ids_v3';
 
   static const String _channelUpdateId = 'artha_service_update_v3';
-  static const String _channelCheckId = 'artha_service_check_v3';
-  static const String _channelWorkId = 'artha_service_work_v3';
-  static const String _channelPickupId = 'artha_service_pickup_v3';
+  static const String _channelAlertSummaryId = 'artha_service_work_v3';
 
   static const int _overdueSummaryId = 29001;
-  static const int _testNotificationId = 29999;
 
   static final Int64List _vibrationPattern =
       Int64List.fromList([0, 350, 120, 350]);
@@ -73,7 +73,6 @@ class NotificationService {
   bool get _isAndroidSupported =>
       !Platform.environment.containsKey('FLUTTER_TEST') && Platform.isAndroid;
 
-  /// Inisialisasi plugin notifikasi, timezone Jakarta, dan seluruh channel alarm v3.
   Future<void> initialize() async {
     if (_initialized || !_isAndroidSupported) return;
 
@@ -98,7 +97,7 @@ class NotificationService {
           _channelUpdateId,
           'Update Servis Masuk & Status (Instan)',
           description:
-              'Pop-up instan saat ada servisan baru, pindah status, selesai, diambil, atau cancel.',
+              'Pop-up instan bersuara saat ada servisan baru, pindah status, selesai, diambil, atau cancel.',
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
@@ -110,50 +109,24 @@ class NotificationService {
       );
       await androidPlugin.createNotificationChannel(
         AndroidNotificationChannel(
-          _channelCheckId,
-          'Alarm Pengecekan Servis (2-3 Hari)',
+          _channelAlertSummaryId,
+          'Peringatan Servis Lewat Batas',
           description:
-              'Pengingat otomatis 2 hari & 3 hari agar segera memberi info ke customer.',
+              'Pop-up peringatan instan bila ada servis melewati batas cek, pengerjaan, atau pengambilan.',
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
           vibrationPattern: _vibrationPattern,
           enableLights: true,
-          ledColor: const Color(0xFF0369A1),
-          showBadge: true,
-        ),
-      );
-      await androidPlugin.createNotificationChannel(
-        AndroidNotificationChannel(
-          _channelWorkId,
-          'Alarm Pengerjaan Servis (7 Hari)',
-          description:
-              'Peringatan tahap pengerjaan maksimal 1 minggu harus selesai.',
-          importance: Importance.max,
-          playSound: true,
-          enableVibration: true,
-          vibrationPattern: _vibrationPattern,
-          enableLights: true,
-          ledColor: const Color(0xFFB45309),
-          showBadge: true,
-        ),
-      );
-      await androidPlugin.createNotificationChannel(
-        AndroidNotificationChannel(
-          _channelPickupId,
-          'Alarm Pengambilan Servis (1 Bulan)',
-          description:
-              'Peringatan pengambilan unit servisan maksimal 1 bulan (30 hari).',
-          importance: Importance.max,
-          playSound: true,
-          enableVibration: true,
-          vibrationPattern: _vibrationPattern,
-          enableLights: true,
-          ledColor: const Color(0xFF15803D),
+          ledColor: const Color(0xFFB91C1C),
           showBadge: true,
         ),
       );
     }
+
+    // Bersihkan notifikasi lama "Pemantau Aktif" (ID 1001) bila tersisa dari versi sebelumnya.
+    await BackgroundMonitorService.stop();
+    await _cancelLegacyScheduledNotifications();
 
     _initialized = true;
   }
@@ -186,7 +159,8 @@ class NotificationService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_prefEnabled, enabled);
     if (!enabled) {
-      await _cancelScheduledServiceAlarms();
+      await _cancelLegacyScheduledNotifications();
+      await NativeAlarmService.instance.cancelAllServiceAlarms();
     }
   }
 
@@ -240,7 +214,7 @@ class NotificationService {
     await _plugin.show(id, title, body, details);
   }
 
-  /// Pop-up instan ketika servis baru diterima atau status berubah (lokal maupun dari HP lain).
+  /// Pop-up instan bersuara saat servis baru diterima atau status berubah (lokal maupun HP ke-2).
   Future<void> showServiceEventNotification({
     required ServiceOrder order,
     required String eventTitle,
@@ -288,10 +262,8 @@ class NotificationService {
     await _showImmediate(id: id, title: eventTitle, body: body, details: details);
   }
 
-  /// Menjadwalkan ulang seluruh alarm exact sesuai status tiap unit servis aktif:
-  /// - Diterima / Proses Cek: alarm 2 hari (`checkAlarmAt`) + batas 3 hari (`checkFollowupAt`)
-  /// - Pengerjaan: pengingat H-1 (hari ke-6) + alarm batas selesai 7 hari (`workDeadlineAt`)
-  /// - Selesai: pengingat H-3 (hari ke-27) + alarm batas ambil 1 bulan (`pickupDeadlineAt`)
+  /// Menjadwalkan seluruh alarm servis lewat native Android `AlarmManager.setAlarmClock`
+  /// agar langsung berbunyi keras & menyalakan layar saat terkunci/mati.
   Future<void> syncServiceAlarms(
     List<ServiceOrder> orders, {
     bool showOverdueSummary = false,
@@ -300,175 +272,32 @@ class NotificationService {
     if (!_isAndroidSupported || !await isEnabled()) return;
     await initialize();
 
-    await _cancelScheduledServiceAlarms();
+    // Hapus jadwal lama plugin lokal agar tidak berbunyi ganda.
+    await _cancelLegacyScheduledNotifications();
 
-    final now = DateTime.now();
-    final overdueList = <ActiveServiceAlarm>[];
-    final scheduledIds = <String>[];
-    final prefs = await SharedPreferences.getInstance();
+    // Jadwalkan ulang lewat native AlarmManager.setAlarmClock (dengan nada pilihan pengguna).
+    await NativeAlarmService.instance.syncServiceAlarmsToNative(orders);
 
-    for (final order in orders) {
-      final alarm = ServiceAlarmHelper.activeAlarmFor(order, now: now);
-      if (alarm == null) continue;
+    if (showOverdueSummary) {
+      final now = DateTime.now();
+      final overdueList = orders
+          .map((o) => ServiceAlarmHelper.activeAlarmFor(o, now: now))
+          .whereType<ActiveServiceAlarm>()
+          .where((a) => a.isOverdue)
+          .toList();
 
-      if (alarm.isOverdue) {
-        overdueList.add(alarm);
-      }
-
-      final baseHash = order.syncUuid.hashCode.abs() % 18000;
-      final unitLabel = '${order.deviceType} ${order.brandModel}';
-
-      if (alarm.kind == ServiceAlarmKind.check) {
-        await _scheduleOne(
-          id: 30000 + baseHash * 2,
-          when: alarm.dueAt,
-          now: now,
-          channelId: _channelCheckId,
-          channelName: 'Alarm Pengecekan Servis (2-3 Hari)',
-          title: 'Alarm Cek 2 Hari: ${order.customerName}',
-          body:
-              '$unitLabel (${order.serviceCode}) sudah masuk proses cek 2 hari. Segera beri info hasil pengecekan ke customer!',
-          ledColor: const Color(0xFF0369A1),
-          scheduledIds: scheduledIds,
-        );
-        if (alarm.secondaryDueAt != null) {
-          await _scheduleOne(
-            id: 30001 + baseHash * 2,
-            when: alarm.secondaryDueAt!,
-            now: now,
-            channelId: _channelCheckId,
-            channelName: 'Alarm Pengecekan Servis (2-3 Hari)',
-            title: 'Batas Cek 3 Hari: ${order.customerName}',
-            body:
-                '$unitLabel (${order.serviceCode}) mencapai batas 3 hari pengecekan. Pastikan customer sudah menerima informasi!',
-            ledColor: const Color(0xFFB91C1C),
-            scheduledIds: scheduledIds,
-          );
+      if (overdueList.isNotEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        final todayKey = '${now.year}-${now.month}-${now.day}';
+        final lastShown = prefs.getString(_prefLastOverdueSummaryDate);
+        if (forceOverdueSummary || lastShown != todayKey) {
+          await showOverdueSummaryNow(overdueList);
+          await prefs.setString(_prefLastOverdueSummaryDate, todayKey);
         }
-      } else if (alarm.kind == ServiceAlarmKind.work) {
-        final hMinus1 = alarm.dueAt.subtract(const Duration(days: 1));
-        await _scheduleOne(
-          id: 30000 + baseHash * 2,
-          when: hMinus1,
-          now: now,
-          channelId: _channelWorkId,
-          channelName: 'Alarm Pengerjaan Servis (7 Hari)',
-          title: 'Besok Batas Selesai: ${order.customerName}',
-          body:
-              '$unitLabel (${order.serviceCode}) tinggal 1 hari lagi menuju batas 1 minggu pengerjaan.',
-          ledColor: const Color(0xFFB45309),
-          scheduledIds: scheduledIds,
-        );
-        await _scheduleOne(
-          id: 30001 + baseHash * 2,
-          when: alarm.dueAt,
-          now: now,
-          channelId: _channelWorkId,
-          channelName: 'Alarm Pengerjaan Servis (7 Hari)',
-          title: 'Deadline Pengerjaan 7 Hari: ${order.customerName}',
-          body:
-              '$unitLabel (${order.serviceCode}) sudah 1 minggu dikerjakan. Harus segera selesai & update customer!',
-          ledColor: const Color(0xFFB91C1C),
-          scheduledIds: scheduledIds,
-        );
-      } else if (alarm.kind == ServiceAlarmKind.pickup) {
-        final hMinus3 = alarm.dueAt.subtract(const Duration(days: 3));
-        await _scheduleOne(
-          id: 30000 + baseHash * 2,
-          when: hMinus3,
-          now: now,
-          channelId: _channelPickupId,
-          channelName: 'Alarm Pengambilan Servis (1 Bulan)',
-          title: 'H-3 Batas Ambil: ${order.customerName}',
-          body:
-              '$unitLabel (${order.serviceCode}) selesai & belum diambil. 3 hari lagi mencapai batas 1 bulan.',
-          ledColor: const Color(0xFFD97706),
-          scheduledIds: scheduledIds,
-        );
-        await _scheduleOne(
-          id: 30001 + baseHash * 2,
-          when: alarm.dueAt,
-          now: now,
-          channelId: _channelPickupId,
-          channelName: 'Alarm Pengambilan Servis (1 Bulan)',
-          title: 'Batas Ambil 1 Bulan: ${order.customerName}',
-          body:
-              '$unitLabel (${order.serviceCode}) sudah 1 bulan selesai namun belum diambil. Segera hubungi customer!',
-          ledColor: const Color(0xFFB91C1C),
-          scheduledIds: scheduledIds,
-        );
-      }
-    }
-
-    await prefs.setStringList(_prefScheduledIds, scheduledIds);
-
-    if (showOverdueSummary && overdueList.isNotEmpty) {
-      final todayKey = '${now.year}-${now.month}-${now.day}';
-      final lastShown = prefs.getString(_prefLastOverdueSummaryDate);
-      if (forceOverdueSummary || lastShown != todayKey) {
-        await showOverdueSummaryNow(overdueList);
-        await prefs.setString(_prefLastOverdueSummaryDate, todayKey);
       }
     }
   }
 
-  Future<void> _scheduleOne({
-    required int id,
-    required DateTime when,
-    required DateTime now,
-    required String channelId,
-    required String channelName,
-    required String title,
-    required String body,
-    required Color ledColor,
-    required List<String> scheduledIds,
-  }) async {
-    if (!when.isAfter(now)) return;
-
-    final details = NotificationDetails(
-      android: _buildHeadsUpDetails(
-        channelId: channelId,
-        channelName: channelName,
-        channelDescription: title,
-        title: title,
-        body: body,
-        subText: AppConstants.appName,
-        ledColor: ledColor,
-      ),
-    );
-
-    try {
-      await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        tz.TZDateTime.from(when, tz.local),
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-      );
-      scheduledIds.add(id.toString());
-    } catch (_) {
-      try {
-        await _plugin.zonedSchedule(
-          id,
-          title,
-          body,
-          tz.TZDateTime.from(when, tz.local),
-          details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-        );
-        scheduledIds.add(id.toString());
-      } catch (e) {
-        debugPrint('Gagal menjadwalkan alarm servis: $e');
-      }
-    }
-  }
-
-  /// Menampilkan ringkasan instan untuk servisan yang sudah melewati jadwal alarm.
   Future<void> showOverdueSummaryNow(
     List<ActiveServiceAlarm> overdueList,
   ) async {
@@ -488,8 +317,8 @@ class NotificationService {
 
     final details = NotificationDetails(
       android: _buildHeadsUpDetails(
-        channelId: _channelWorkId,
-        channelName: 'Alarm Pengerjaan Servis (7 Hari)',
+        channelId: _channelAlertSummaryId,
+        channelName: 'Peringatan Servis Lewat Batas',
         channelDescription: 'Peringatan servis lewat batas waktu.',
         title: title,
         body: body,
@@ -506,44 +335,16 @@ class NotificationService {
     );
   }
 
-  Future<void> sendTestNotification({required UserRole role}) async {
-    if (!_isAndroidSupported) return;
-    await requestPermission();
-
-    final title = 'Tes Alarm Servis (${role.label})';
-    const body =
-        'Notifikasi pop-up & alarm jadwal servis CV Artha Techno aktif tanpa delay (termasuk latar belakang & layar terkunci)!';
-
-    final details = NotificationDetails(
-      android: _buildHeadsUpDetails(
-        channelId: _channelUpdateId,
-        channelName: 'Update Servis Masuk & Status (Instan)',
-        channelDescription: 'Tes notifikasi pop-up servis CV Artha Techno.',
-        title: title,
-        body: body,
-        subText: AppConstants.appName,
-        ledColor: const Color(0xFF1098DB),
-      ),
-    );
-
-    await _showImmediate(
-      id: _testNotificationId,
-      title: title,
-      body: body,
-      details: details,
-    );
-  }
-
-  Future<void> _cancelScheduledServiceAlarms() async {
+  Future<void> _cancelLegacyScheduledNotifications() async {
     if (!_isAndroidSupported) return;
     final prefs = await SharedPreferences.getInstance();
-    final ids = prefs.getStringList(_prefScheduledIds) ?? const [];
+    final ids = prefs.getStringList(_prefLegacyScheduledIds) ?? const [];
     for (final raw in ids) {
       final id = int.tryParse(raw);
       if (id != null) {
         await _plugin.cancel(id);
       }
     }
-    await prefs.remove(_prefScheduledIds);
+    await prefs.remove(_prefLegacyScheduledIds);
   }
 }

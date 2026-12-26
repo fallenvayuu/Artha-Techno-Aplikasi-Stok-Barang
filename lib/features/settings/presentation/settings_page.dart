@@ -6,6 +6,7 @@ import '../../../core/database/database_provider.dart';
 import '../../../core/services/app_update_service.dart';
 import '../../../core/services/background_monitor_service.dart';
 import '../../../core/services/cloud_sync_service.dart';
+import '../../../core/services/native_alarm_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
@@ -15,6 +16,7 @@ import '../../../core/widgets/update_banner.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../reports/presentation/reports_page.dart';
 import '../../reports/providers/reports_provider.dart';
+import '../../services/presentation/widgets/tone_picker_sheet.dart';
 import '../services/backup_service.dart';
 import 'manage_users_page.dart';
 
@@ -148,6 +150,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final user = ref.watch(currentUserProvider);
     final isAdmin = ref.watch(isAdminProvider);
     final notifEnabled = ref.watch(notificationsEnabledProvider);
+    final defaultTone = ref.watch(defaultAlarmToneProvider);
+    final brandAsync = ref.watch(deviceBrandInfoProvider);
     final syncStatus = ref.watch(cloudSyncStatusProvider);
     final cs = Theme.of(context).colorScheme;
 
@@ -423,23 +427,33 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.send_to_mobile_outlined),
-                  title: const Text('Kirim Tes Alarm & Notifikasi'),
-                  subtitle: const Text(
-                    'Coba tampilkan banner pop-up sekarang di HP Anda',
+                  leading: const Icon(Icons.music_note_rounded),
+                  title: const Text('Nada Dering Alarm'),
+                  subtitle: Text(
+                    '${defaultTone.title} • Bawaan ${brandAsync.valueOrNull?.brand ?? 'HP'} / Audio Penyimpanan',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () async {
-                    final role = user != null
-                        ? UserRole.fromCode(user.role)
-                        : UserRole.karyawan;
-                    await NotificationService.instance
-                        .sendTestNotification(role: role);
-                    if (mounted) {
-                      showAppSnackBar(
-                        context,
-                        'Tes notifikasi dikirim. Cek bagian atas layar HP.',
-                      );
+                    final picked = await showAlarmTonePickerSheet(
+                      context,
+                      currentUri: defaultTone.uri,
+                    );
+                    if (picked != null) {
+                      await ref
+                          .read(defaultAlarmToneProvider.notifier)
+                          .setTone(picked);
+                      final orders =
+                          await ref.read(serviceDaoProvider).getActiveOrders();
+                      await NotificationService.instance
+                          .syncServiceAlarms(orders);
+                      if (mounted) {
+                        showAppSnackBar(
+                          context,
+                          'Nada alarm diganti ke "${picked.title}".',
+                        );
+                      }
                     }
                   },
                 ),

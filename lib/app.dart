@@ -43,19 +43,20 @@ class _ArthaTechnoAppState extends ConsumerState<ArthaTechnoApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_ensureMonitorRunning());
+      // Pastikan notifikasi lama "Pemantau Aktif" tetap bersih tanpa pop-up permanen.
+      unawaited(BackgroundMonitorService.stop());
     }
   }
 
-  /// Menyalakan izin, foreground service, alarm jadwal servis, dan listener Firebase
-  /// SEGERA saat aplikasi dibuka (bahkan sebelum pengguna memasukkan PIN).
+  /// Menyalakan izin, menjadwalkan alarm native tepat waktu, dan listener Firebase
+  /// SEGERA saat aplikasi dibuka (tanpa notifikasi "sedang memantau" permanen).
   Future<void> _bootstrapRealtimeAlerts(
     SplashProgressCallback onProgress,
   ) async {
     onProgress(0.15, 'Menyiapkan aplikasi...');
     try {
       await NotificationService.instance.requestPermission();
-      await _ensureMonitorRunning();
+      await BackgroundMonitorService.stop();
 
       onProgress(0.45, 'Memuat data servis...');
       final orders = await ref.read(serviceDaoProvider).getActiveOrders();
@@ -77,13 +78,6 @@ class _ArthaTechnoAppState extends ConsumerState<ArthaTechnoApp>
   void _handleSplashCompleted() {
     if (!mounted || _splashFadingOut) return;
     setState(() => _splashFadingOut = true);
-  }
-
-  Future<void> _ensureMonitorRunning() async {
-    final enabled = await NotificationService.instance.isEnabled();
-    if (enabled) {
-      await BackgroundMonitorService.start();
-    }
   }
 
   @override

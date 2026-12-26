@@ -2,22 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/dashboard/presentation/dashboard_page.dart';
-import '../../features/items/presentation/item_list_page.dart';
-import '../../features/reports/presentation/reports_page.dart';
-import '../../features/scanner/presentation/barcode_scanner_page.dart';
+import '../../features/services/presentation/schedule_alarms_page.dart';
+import '../../features/services/presentation/service_form_page.dart';
+import '../../features/services/presentation/service_list_page.dart';
 import '../../features/settings/presentation/settings_page.dart';
 
 /// Indeks tab navigasi bawah yang dapat dikontrol dari halaman lain.
 final navIndexProvider = StateProvider<int>((ref) => 0);
 
-/// Shell navigasi utama aplikasi ramah satu tangan.
+/// Shell navigasi utama aplikasi proses servis CV Artha Techno (4 tab bersih).
 class AppScaffold extends ConsumerWidget {
   const AppScaffold({super.key});
 
   static const _pages = [
     DashboardPage(),
-    ItemListPage(),
-    ReportsPage(),
+    ServiceListPage(),
+    ScheduleAlarmsPage(),
     SettingsPage(),
   ];
 
@@ -31,10 +31,14 @@ class AppScaffold extends ConsumerWidget {
         children: _pages,
       ),
       floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'global_scan_fab',
-        onPressed: () => openMainBarcodeScanner(context, ref),
-        icon: const Icon(Icons.qr_code_scanner_rounded),
-        label: const Text('Scan'),
+        heroTag: 'global_new_service_fab',
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ServiceFormPage()),
+          );
+        },
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Servis Baru'),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
@@ -48,14 +52,14 @@ class AppScaffold extends ConsumerWidget {
             label: 'Beranda',
           ),
           NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined),
-            selectedIcon: Icon(Icons.inventory_2_rounded),
-            label: 'Barang',
+            icon: Icon(Icons.build_circle_outlined),
+            selectedIcon: Icon(Icons.build_circle_rounded),
+            label: 'Servis',
           ),
           NavigationDestination(
-            icon: Icon(Icons.assessment_outlined),
-            selectedIcon: Icon(Icons.assessment_rounded),
-            label: 'Laporan',
+            icon: Icon(Icons.alarm_outlined),
+            selectedIcon: Icon(Icons.alarm_rounded),
+            label: 'Jadwal',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),

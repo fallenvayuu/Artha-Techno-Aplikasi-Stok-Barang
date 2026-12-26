@@ -98,7 +98,7 @@ class SyncForegroundService : Service() {
             "Pemantau Stok Real-Time",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Menjaga koneksi notifikasi pop-up CV Artha Techno tetap aktif tanpa delay."
+            description = "Menjaga koneksi notifikasi & alarm servis CV Artha Techno tetap aktif tanpa delay."
             setShowBadge(false)
             enableLights(false)
             enableVibration(false)
@@ -121,8 +121,8 @@ class SyncForegroundService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_notification)
             .setColor(0xFF1098DB.toInt())
-            .setContentTitle("CV Artha Techno • Pemantau Aktif")
-            .setContentText("Siap menerima notifikasi barang masuk, keluar & garansi tanpa delay")
+            .setContentTitle("CV Artha Techno • Pemantau Servis Aktif")
+            .setContentText("Siap menerima notifikasi servis masuk, perubahan status & alarm tanpa delay")
             .setOngoing(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)

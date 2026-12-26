@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -13,7 +12,6 @@ import 'package:uuid/uuid.dart';
 import '../constants/app_constants.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
-import '../utils/file_storage.dart';
 import 'notification_service.dart';
 
 /// Status sinkronisasi cloud real-time.
@@ -58,10 +56,8 @@ class CloudSyncStatusNotifier extends StateNotifier<CloudSyncStatus> {
   }
 }
 
-/// Callback saat data remote masuk (untuk invalidate provider UI).
 typedef SyncRefreshCallback = void Function();
 
-/// Provider tunggal CloudSyncService.
 final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
   final service = CloudSyncService(ref);
   ref.onDispose(service.dispose);
@@ -69,44 +65,51 @@ final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
 });
 
 /// Layanan sinkronisasi dua arah **Firebase Firestore <-> Drift SQLite**
-/// (offline-first, gratis Spark plan, tanpa kartu kredit).
+/// (tetap memakai database Firebase `aplikasi-artha-techno` & koleksi `users` lama!).
 ///
-/// - Data barang, nomor seri, pengguna, dan riwayat transaksi otomatis sama di semua HP.
-/// - Setiap transaksi baru dari HP lain memicu notifikasi pop-up heads-up ala WhatsApp
-///   pada HP ini (selama aplikasi aktif atau berada di latar belakang).
+/// Koleksi aktif:
+/// - `users` (dipertahankan dari versi sebelumnya)
+/// - `service_orders` (seluruh proses servis & jadwal alarm sinkron ke 2 HP)
+/// - `service_logs` (riwayat perubahan status)
+/// - `deleted_service_orders` (tombstone hapus oleh Admin)
 class CloudSyncService {
   CloudSyncService(this._ref);
   final Ref _ref;
 
   static const String _prefDeviceId = 'cloud_sync_device_id';
-  static const String _prefInitialPushDone = 'cloud_sync_initial_push_v2';
-  static const String _prefAppliedTxIds = 'cloud_sync_applied_tx_ids';
-  static const String _prefLastNotifiedTxMs = 'cloud_sync_last_notified_tx_ms';
+  static const String _prefLastNotifiedLogMs =
+      'cloud_sync_last_notified_service_log_ms_v1';
 
+  // Koleksi aktif
   static const String _colUsers = 'users';
-  static const String _colItems = 'items';
-  static const String _colDeletedItems = 'deleted_items';
-  static const String _colPhotos = 'item_photos';
-  static const String _colSerials = 'serial_numbers';
-  static const String _colTransactions = 'stock_transactions';
+  static const String _colOrders = 'service_orders';
+  static const String _colLogs = 'service_logs';
+  static const String _colDeletedOrders = 'deleted_service_orders';
+
+  // Koleksi lama (stok barang & foto) yang hanya dibersihkan jika Admin menekan tombol bersih.
+  static const List<String> _legacyCollections = [
+    'items',
+    'item_photos',
+    'deleted_items',
+    'serial_numbers',
+    'stock_transactions',
+  ];
 
   bool _firebaseReady = false;
   bool _started = false;
   String _deviceId = '';
-  int _lastNotifiedTxMs = 0;
-  User? Function()? _getCurrentUser;
+  int _lastNotifiedLogMs = 0;
   SyncRefreshCallback? _onDataChanged;
 
   final List<StreamSubscription<QuerySnapshot<Map<String, dynamic>>>> _subs =
       [];
+  final Set<String> _deletedUuidsCache = {};
 
   FirebaseFirestore get _firestore => FirebaseFirestore.instance;
   AppDatabase get _db => _ref.read(appDatabaseProvider);
 
-  String get deviceId => _deviceId;
   bool get isReady => _firebaseReady;
 
-  /// Inisialisasi Firebase Core secara aman (tidak crash pada widget test Windows).
   Future<void> initializeFirebase() async {
     if (kIsWeb || !Platform.isAndroid) return;
     if (_firebaseReady) return;
@@ -136,12 +139,10 @@ class CloudSyncService {
     }
   }
 
-  /// Mulai listener real-time dan sinkronisasi awal dua arah.
+  /// Memulai listener real-time agar servisan yang diinput langsung muncul di ke-2 HP.
   Future<void> start({
-    required User? Function() getCurrentUser,
     required SyncRefreshCallback onDataChanged,
   }) async {
-    _getCurrentUser = getCurrentUser;
     _onDataChanged = onDataChanged;
 
     if (!_firebaseReady) {
@@ -158,144 +159,201 @@ class CloudSyncService {
     }
     _deviceId = savedDevice;
 
-    final savedLastNotified = prefs.getInt(_prefLastNotifiedTxMs);
-    if (savedLastNotified == null) {
-      // Saat instalasi pertama, tandai waktu sekarang agar riwayat lama tidak membanjiri notif.
-      _lastNotifiedTxMs = DateTime.now().millisecondsSinceEpoch;
-      await prefs.setInt(_prefLastNotifiedTxMs, _lastNotifiedTxMs);
+    final savedLast = prefs.getInt(_prefLastNotifiedLogMs);
+    if (savedLast == null) {
+      _lastNotifiedLogMs = DateTime.now().millisecondsSinceEpoch;
+      await prefs.setInt(_prefLastNotifiedLogMs, _lastNotifiedLogMs);
     } else {
-      _lastNotifiedTxMs = savedLastNotified;
-    }
-
-    final initialPushDone = prefs.getBool(_prefInitialPushDone) ?? false;
-    if (!initialPushDone) {
-      await pushAllLocalData();
-      await prefs.setBool(_prefInitialPushDone, true);
+      _lastNotifiedLogMs = savedLast;
     }
 
     _attachListeners();
+    unawaited(syncNow());
   }
 
-  /// Dorong seluruh data lokal ke Firestore (aman, idempoten, tanpa duplikat).
-  Future<void> pushAllLocalData() async {
-    if (!_firebaseReady) return;
-    _setStatus(
-      const CloudSyncStatus(
-        available: true,
-        syncing: true,
-        message: 'Mengunggah data lokal ke cloud...',
+  void _attachListeners() {
+    // 1. Pengguna (Admin & Karyawan)
+    _subs.add(
+      _firestore.collection(_colUsers).snapshots().listen(
+        (snap) async {
+          for (final change in snap.docChanges) {
+            if (change.type == DocumentChangeType.removed) continue;
+            final data = change.doc.data();
+            if (data == null) continue;
+            await _applyRemoteUser(data);
+          }
+          _onDataChanged?.call();
+        },
+        onError: (e) => debugPrint('User listener error: $e'),
       ),
     );
-    try {
-      final users = await _db.select(_db.users).get();
-      for (final u in users) {
-        await pushUser(u);
-      }
 
-      final items = await _db.select(_db.items).get();
-      final itemsById = <int, Item>{};
-      for (final item in items) {
-        itemsById[item.id] = item;
-        await pushItem(item);
-      }
+    // 2. Tombstone hapus servis oleh Admin
+    _subs.add(
+      _firestore.collection(_colDeletedOrders).snapshots().listen(
+        (snap) async {
+          var changed = false;
+          for (final change in snap.docChanges) {
+            final uuid = change.doc.id;
+            if (change.type == DocumentChangeType.removed) {
+              _deletedUuidsCache.remove(uuid);
+              continue;
+            }
+            _deletedUuidsCache.add(uuid);
+            await _ref.read(serviceDaoProvider).deleteOrderByUuid(uuid);
+            changed = true;
+          }
+          if (changed) {
+            await _resyncAlarms();
+            _onDataChanged?.call();
+          }
+        },
+        onError: (e) => debugPrint('Deleted orders listener error: $e'),
+      ),
+    );
 
-      final serials = await _db.select(_db.serialNumbers).get();
-      for (final sn in serials) {
-        final item = itemsById[sn.itemId];
-        if (item != null) {
-          await _pushSingleSerial(item.barcode, sn);
-        }
-      }
+    // 3. Data servis & alarm real-time
+    _subs.add(
+      _firestore.collection(_colOrders).snapshots().listen(
+        (snap) async {
+          var changed = false;
+          for (final change in snap.docChanges) {
+            final data = change.doc.data();
+            if (change.type == DocumentChangeType.removed) {
+              await _ref
+                  .read(serviceDaoProvider)
+                  .deleteOrderByUuid(change.doc.id);
+              changed = true;
+              continue;
+            }
+            if (data == null) continue;
+            final uuid = (data['syncUuid'] ?? change.doc.id).toString();
+            if (_deletedUuidsCache.contains(uuid)) continue;
+            final updated = await _applyRemoteOrder(uuid, data);
+            if (updated) changed = true;
+          }
+          if (changed) {
+            await _resyncAlarms();
+            _onDataChanged?.call();
+            _setStatus(
+              CloudSyncStatus(
+                available: true,
+                syncing: false,
+                lastSyncedAt: DateTime.now(),
+                message: 'Tersinkron real-time dengan cloud',
+              ),
+            );
+          }
+        },
+        onError: (e) => debugPrint('Orders listener error: $e'),
+      ),
+    );
 
-      final txs = await _db.select(_db.stockTransactions).get();
-      final usersById = {for (final u in users) u.id: u};
-      for (final tx in txs) {
-        final item = itemsById[tx.itemId];
-        final user = usersById[tx.userId];
-        if (item != null && user != null) {
-          await pushTransaction(tx: tx, item: item, user: user);
-        }
-      }
+    // 4. Riwayat status (memicu notifikasi pop-up instan di HP lain!)
+    _subs.add(
+      _firestore.collection(_colLogs).snapshots().listen(
+        (snap) async {
+          var maxSeenMs = _lastNotifiedLogMs;
+          for (final change in snap.docChanges) {
+            if (change.type != DocumentChangeType.added) continue;
+            final data = change.doc.data();
+            if (data == null) continue;
+            final uuid = (data['syncUuid'] ?? change.doc.id).toString();
+            await _applyRemoteLog(uuid, data);
 
-      _setStatus(
-        CloudSyncStatus(
-          available: true,
-          syncing: false,
-          lastSyncedAt: DateTime.now(),
-          message: 'Tersinkron dengan cloud',
-        ),
-      );
-    } catch (e) {
-      debugPrint('pushAllLocalData error: $e');
-      _setStatus(
-        const CloudSyncStatus(
-          available: true,
-          syncing: false,
-          message: 'Menunggu koneksi internet...',
-        ),
-      );
-    }
+            final createdMs = _asInt(data['createdAtMs']);
+            final originDevice = (data['deviceId'] ?? '').toString();
+            final orderUuid = (data['serviceOrderUuid'] ?? '').toString();
+
+            if (createdMs > maxSeenMs) maxSeenMs = createdMs;
+
+            // Tampilkan pop-up instan bila perubahan berasal dari HP lain dan masih baru!
+            final isFromOtherDevice =
+                originDevice.isNotEmpty && originDevice != _deviceId;
+            if (isFromOtherDevice &&
+                createdMs > _lastNotifiedLogMs &&
+                !_deletedUuidsCache.contains(orderUuid)) {
+              await _notifyRemoteLogEvent(data);
+            }
+          }
+          if (maxSeenMs > _lastNotifiedLogMs) {
+            _lastNotifiedLogMs = maxSeenMs;
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setInt(_prefLastNotifiedLogMs, _lastNotifiedLogMs);
+          }
+          _onDataChanged?.call();
+        },
+        onError: (e) => debugPrint('Logs listener error: $e'),
+      ),
+    );
   }
 
-  /// Tarik & sinkronkan ulang secara manual dari Pengaturan.
+  /// Tarik tombstone hapus & seluruh data terbaru, lalu unggah data lokal yang belum masuk cloud.
   Future<void> syncNow() async {
     if (!_firebaseReady) {
       await initializeFirebase();
+      if (!_firebaseReady) return;
     }
-    if (!_firebaseReady) return;
+
     _setStatus(
       const CloudSyncStatus(
         available: true,
         syncing: true,
-        message: 'Menyinkronkan data...',
+        message: 'Menyinkronkan data servis...',
       ),
     );
+
     try {
-      // Tarik penanda barang terhapus DULU sebelum push lokal agar barang yang
-      // sudah dihapus di HP lain tidak ikut terunggah kembali.
-      final deletedSnap = await _firestore.collection(_colDeletedItems).get();
+      final dao = _ref.read(serviceDaoProvider);
+
+      // 1. Cek tombstone hapus terlebih dahulu agar data terhapus tidak muncul lagi.
+      final deletedSnap = await _firestore.collection(_colDeletedOrders).get();
       for (final doc in deletedSnap.docs) {
-        final barcode = (doc.data()['itemBarcode'] ?? '').toString().trim();
-        if (barcode.isNotEmpty) {
-          await _ref.read(itemDaoProvider).deleteItemByBarcode(barcode);
-        }
+        _deletedUuidsCache.add(doc.id);
+        await dao.deleteOrderByUuid(doc.id);
       }
 
-      await pushAllLocalData();
-
-      final userSnap = await _firestore.collection(_colUsers).get();
-      for (final doc in userSnap.docs) {
+      // 2. Tarik seluruh pengguna cloud -> lokal.
+      final usersSnap = await _firestore.collection(_colUsers).get();
+      for (final doc in usersSnap.docs) {
         await _applyRemoteUser(doc.data());
       }
 
-      final itemSnap = await _firestore.collection(_colItems).get();
-      for (final doc in itemSnap.docs) {
-        await _applyRemoteItem(doc.data());
+      // 3. Tarik seluruh service_orders cloud -> lokal.
+      final ordersSnap = await _firestore.collection(_colOrders).get();
+      for (final doc in ordersSnap.docs) {
+        if (_deletedUuidsCache.contains(doc.id)) continue;
+        await _applyRemoteOrder(doc.id, doc.data());
       }
 
-      final photoSnap = await _firestore.collection(_colPhotos).get();
-      for (final doc in photoSnap.docs) {
-        await _applyRemotePhoto(doc.data());
+      // 4. Tarik seluruh service_logs cloud -> lokal.
+      final logsSnap = await _firestore.collection(_colLogs).get();
+      for (final doc in logsSnap.docs) {
+        await _applyRemoteLog(doc.id, doc.data());
       }
 
-      final snSnap = await _firestore.collection(_colSerials).get();
-      for (final doc in snSnap.docs) {
-        await _applyRemoteSerial(doc.data());
+      // 5. Dorong seluruh pengguna lokal & service_orders yang belum dihapus -> cloud.
+      final localUsers = await _db.select(_db.users).get();
+      for (final u in localUsers) {
+        await pushUser(u);
       }
 
-      final txSnap = await _firestore
-          .collection(_colTransactions)
-          .orderBy('createdAtMs')
-          .get();
-      for (final doc in txSnap.docs) {
-        await _applyRemoteTransaction(
-          doc.id,
-          doc.data(),
-          notifyIfNew: false,
-        );
+      final localOrders = await dao.getAllOrders();
+      for (final o in localOrders) {
+        if (_deletedUuidsCache.contains(o.syncUuid)) {
+          await dao.deleteOrderByUuid(o.syncUuid);
+          continue;
+        }
+        await pushOrder(o);
       }
 
-      await _refreshWarrantyReminders();
+      final localLogs = await dao.getAllLogs();
+      for (final l in localLogs) {
+        if (_deletedUuidsCache.contains(l.serviceOrderUuid)) continue;
+        await pushLog(l);
+      }
+
+      await _resyncAlarms();
       _onDataChanged?.call();
 
       _setStatus(
@@ -303,7 +361,7 @@ class CloudSyncService {
           available: true,
           syncing: false,
           lastSyncedAt: DateTime.now(),
-          message: 'Sinkronisasi selesai',
+          message: 'Tersinkron real-time dengan cloud',
         ),
       );
     } catch (e) {
@@ -312,190 +370,24 @@ class CloudSyncService {
         const CloudSyncStatus(
           available: true,
           syncing: false,
-          message: 'Gagal sinkron (cek koneksi internet)',
+          message: 'Gagal sinkron sementara (mode offline aktif)',
         ),
       );
     }
   }
 
-  void _attachListeners() {
-    // 1. Users
-    _subs.add(
-      _firestore.collection(_colUsers).snapshots().listen(
-        (snapshot) async {
-          bool changed = false;
-          for (final change in snapshot.docChanges) {
-            if (change.type == DocumentChangeType.removed) continue;
-            final data = change.doc.data();
-            if (data == null || data['deviceId'] == _deviceId) continue;
-            await _applyRemoteUser(data);
-            changed = true;
-          }
-          if (changed) {
-            _touchSynced();
-            _onDataChanged?.call();
-          }
-        },
-        onError: (e) => debugPrint('Users sync error: $e'),
-      ),
-    );
-
-    // 2. Items (tambah, ubah, dan hapus dari HP lain)
-    _subs.add(
-      _firestore.collection(_colItems).snapshots().listen(
-        (snapshot) async {
-          bool changed = false;
-          for (final change in snapshot.docChanges) {
-            final data = change.doc.data();
-            if (change.type == DocumentChangeType.removed) {
-              final barcode = (data?['barcode'] ?? '').toString().trim();
-              if (barcode.isNotEmpty) {
-                final deleted = await _ref
-                    .read(itemDaoProvider)
-                    .deleteItemByBarcode(barcode);
-                if (deleted) changed = true;
-              }
-              continue;
-            }
-            if (data == null || data['deviceId'] == _deviceId) continue;
-            await _applyRemoteItem(data);
-            changed = true;
-          }
-          if (changed) {
-            await _refreshWarrantyReminders();
-            _touchSynced();
-            _onDataChanged?.call();
-          }
-        },
-        onError: (e) => debugPrint('Items sync error: $e'),
-      ),
-    );
-
-    // 2.1 Deleted items tombstone (memastikan HP offline ikut menghapus saat kembali online)
-    _subs.add(
-      _firestore.collection(_colDeletedItems).snapshots().listen(
-        (snapshot) async {
-          bool changed = false;
-          for (final change in snapshot.docChanges) {
-            if (change.type == DocumentChangeType.removed) continue;
-            final data = change.doc.data();
-            if (data == null || data['deviceId'] == _deviceId) continue;
-            final barcode = (data['itemBarcode'] ?? '').toString().trim();
-            if (barcode.isEmpty) continue;
-            final deleted =
-                await _ref.read(itemDaoProvider).deleteItemByBarcode(barcode);
-            if (deleted) changed = true;
-          }
-          if (changed) {
-            await _refreshWarrantyReminders();
-            _touchSynced();
-            _onDataChanged?.call();
-          }
-        },
-        onError: (e) => debugPrint('Deleted items sync error: $e'),
-      ),
-    );
-
-    // 2.5 Item photos (Base64 JPEG terkompresi)
-    _subs.add(
-      _firestore.collection(_colPhotos).snapshots().listen(
-        (snapshot) async {
-          bool changed = false;
-          for (final change in snapshot.docChanges) {
-            if (change.type == DocumentChangeType.removed) continue;
-            final data = change.doc.data();
-            if (data == null || data['deviceId'] == _deviceId) continue;
-            final updated = await _applyRemotePhoto(data);
-            if (updated) changed = true;
-          }
-          if (changed) {
-            _touchSynced();
-            _onDataChanged?.call();
-          }
-        },
-        onError: (e) => debugPrint('Photos sync error: $e'),
-      ),
-    );
-
-    // 3. Serial numbers
-    _subs.add(
-      _firestore.collection(_colSerials).snapshots().listen(
-        (snapshot) async {
-          bool changed = false;
-          for (final change in snapshot.docChanges) {
-            if (change.type == DocumentChangeType.removed) continue;
-            final data = change.doc.data();
-            if (data == null || data['deviceId'] == _deviceId) continue;
-            await _applyRemoteSerial(data);
-            changed = true;
-          }
-          if (changed) {
-            _touchSynced();
-            _onDataChanged?.call();
-          }
-        },
-        onError: (e) => debugPrint('Serials sync error: $e'),
-      ),
-    );
-
-    // 4. Stock transactions + notifikasi pop-up real-time tanpa delay antar HP
-    //    (aktif meskipun belum login PIN, layar terkunci/mati, atau baru bangun dari sleep).
-    _subs.add(
-      _firestore
-          .collection(_colTransactions)
-          .orderBy('createdAtMs')
-          .snapshots()
-          .listen(
-        (snapshot) async {
-          bool changed = false;
-          for (final change in snapshot.docChanges) {
-            if (change.type != DocumentChangeType.added) continue;
-            final data = change.doc.data();
-            if (data == null) continue;
-            final fromOtherDevice = data['deviceId'] != _deviceId;
-            if (!fromOtherDevice) continue;
-
-            final createdAtMs = (data['createdAtMs'] as num?)?.toInt() ?? 0;
-            final shouldNotify = createdAtMs > _lastNotifiedTxMs;
-
-            final inserted = await _applyRemoteTransaction(
-              change.doc.id,
-              data,
-              notifyIfNew: shouldNotify,
-            );
-            if (inserted) {
-              changed = true;
-              if (createdAtMs > _lastNotifiedTxMs) {
-                _lastNotifiedTxMs = createdAtMs;
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.setInt(_prefLastNotifiedTxMs, _lastNotifiedTxMs);
-              }
-            }
-          }
-          if (changed) {
-            _touchSynced();
-            _onDataChanged?.call();
-          }
-        },
-        onError: (e) => debugPrint('Transactions sync error: $e'),
-      ),
-    );
-  }
-
-  /// Upload/update satu user ke Firestore.
+  /// Unggah satu pengguna (Admin/Karyawan) ke koleksi `users`.
   Future<void> pushUser(User user) async {
     if (!_firebaseReady) return;
     try {
-      final docId = _userDocKey(user.name, user.role);
-      await _firestore.collection(_colUsers).doc(docId).set(
+      await _firestore.collection(_colUsers).doc(user.pinHash).set(
         {
           'name': user.name,
           'role': user.role,
           'pinHash': user.pinHash,
           'isActive': user.isActive,
-          'createdAtMs': user.createdAt.millisecondsSinceEpoch,
-          'deviceId': _deviceId,
           'updatedAtMs': DateTime.now().millisecondsSinceEpoch,
+          'deviceId': _deviceId,
         },
         SetOptions(merge: true),
       );
@@ -504,246 +396,140 @@ class CloudSyncService {
     }
   }
 
-  /// Upload/update satu barang ke Firestore.
-  Future<void> pushItem(Item item, {bool allowClearPhoto = false}) async {
+  /// Unggah satu data servis ke koleksi `service_orders`.
+  Future<void> pushOrder(ServiceOrder order) async {
     if (!_firebaseReady) return;
     try {
-      final docId = _docKey(item.barcode);
-      // Hapus penanda deleted_items jika barcode yang sama didaftarkan ulang.
-      try {
-        await _firestore.collection(_colDeletedItems).doc(docId).delete();
-      } catch (_) {}
-      await _firestore.collection(_colItems).doc(docId).set(
+      await _firestore.collection(_colOrders).doc(order.syncUuid).set(
         {
-          'barcode': item.barcode,
-          'name': item.name,
-          'category': item.category,
-          'brand': item.brand,
-          'modelType': item.modelType,
-          'specProcessor': item.specProcessor,
-          'specRam': item.specRam,
-          'specStorage': item.specStorage,
-          'specOther': item.specOther,
-          'condition': item.condition,
-          'entryDateMs': item.entryDate.millisecondsSinceEpoch,
-          'expiryDateMs': item.expiryDate?.millisecondsSinceEpoch,
-          'purchasePrice': item.purchasePrice,
-          'salePrice': item.salePrice,
-          'stock': item.stock,
-          'minStock': item.minStock,
-          'supplier': item.supplier,
-          'rackLocation': item.rackLocation,
-          'notes': item.notes,
-          'createdAtMs': item.createdAt.millisecondsSinceEpoch,
-          'updatedAtMs': item.updatedAt.millisecondsSinceEpoch,
-          'deviceId': _deviceId,
-        },
-        SetOptions(merge: true),
-      );
-      await pushItemPhoto(item, allowClear: allowClearPhoto);
-    } catch (e) {
-      debugPrint('pushItem error: $e');
-    }
-  }
-
-  /// Menghapus barang beserta foto, nomor seri, dan transaksi terkait dari Firestore
-  /// serta mencatat penanda `deleted_items` agar HP yang sedang offline ikut menghapus.
-  Future<void> deleteItemRemote(String barcode) async {
-    if (!_firebaseReady) return;
-    final cleaned = barcode.trim();
-    if (cleaned.isEmpty) return;
-
-    try {
-      final docId = _docKey(cleaned);
-
-      await _firestore.collection(_colDeletedItems).doc(docId).set(
-        {
-          'itemBarcode': cleaned,
-          'deletedAtMs': DateTime.now().millisecondsSinceEpoch,
-          'deviceId': _deviceId,
-        },
-        SetOptions(merge: true),
-      );
-
-      await _firestore.collection(_colItems).doc(docId).delete();
-      await _firestore.collection(_colPhotos).doc(docId).delete();
-
-      final snSnap = await _firestore
-          .collection(_colSerials)
-          .where('itemBarcode', isEqualTo: cleaned)
-          .get();
-      for (final doc in snSnap.docs) {
-        await doc.reference.delete();
-      }
-
-      final txSnap = await _firestore
-          .collection(_colTransactions)
-          .where('itemBarcode', isEqualTo: cleaned)
-          .get();
-      for (final doc in txSnap.docs) {
-        await doc.reference.delete();
-      }
-    } catch (e) {
-      debugPrint('deleteItemRemote error: $e');
-    }
-  }
-
-  /// Kompres & upload foto barang ke koleksi `item_photos` (Base64 JPEG kecil).
-  Future<void> pushItemPhoto(Item item, {bool allowClear = false}) async {
-    if (!_firebaseReady) return;
-    try {
-      final docId = _docKey(item.barcode);
-      final localPath = item.photoPath?.trim() ?? '';
-      if (localPath.isEmpty) {
-        if (!allowClear) return;
-        await _firestore.collection(_colPhotos).doc(docId).set(
-          {
-            'itemBarcode': item.barcode,
-            'photoBase64': '',
-            'updatedAtMs': item.updatedAt.millisecondsSinceEpoch,
-            'deviceId': _deviceId,
-          },
-          SetOptions(merge: true),
-        );
-        return;
-      }
-
-      final base64Data = await FileStorage.compressPhotoToBase64(localPath);
-      if (base64Data == null || base64Data.isEmpty) return;
-
-      await _firestore.collection(_colPhotos).doc(docId).set(
-        {
-          'itemBarcode': item.barcode,
-          'photoBase64': base64Data,
-          'updatedAtMs': item.updatedAt.millisecondsSinceEpoch,
+          'syncUuid': order.syncUuid,
+          'serviceCode': order.serviceCode,
+          'customerName': order.customerName,
+          'customerPhone': order.customerPhone,
+          'deviceType': order.deviceType,
+          'brandModel': order.brandModel,
+          'serialNumber': order.serialNumber,
+          'accessories': order.accessories,
+          'physicalCondition': order.physicalCondition,
+          'complaint': order.complaint,
+          'diagnosis': order.diagnosis,
+          'repairAction': order.repairAction,
+          'status': order.status,
+          'cancelReason': order.cancelReason,
+          'cancelNote': order.cancelNote,
+          'estimatedCost': order.estimatedCost,
+          'finalCost': order.finalCost,
+          'internalCost': order.internalCost,
+          'paymentMethod': order.paymentMethod,
+          'technicianName': order.technicianName,
+          'receivedByName': order.receivedByName,
+          'pickedUpBy': order.pickedUpBy,
+          'notes': order.notes,
+          'receivedAtMs': order.receivedAt.millisecondsSinceEpoch,
+          'checkStartedAtMs': order.checkStartedAt?.millisecondsSinceEpoch,
+          'checkAlarmAtMs': order.checkAlarmAt?.millisecondsSinceEpoch,
+          'checkFollowupAtMs': order.checkFollowupAt?.millisecondsSinceEpoch,
+          'workStartedAtMs': order.workStartedAt?.millisecondsSinceEpoch,
+          'workDeadlineAtMs': order.workDeadlineAt?.millisecondsSinceEpoch,
+          'completedAtMs': order.completedAt?.millisecondsSinceEpoch,
+          'pickupDeadlineAtMs': order.pickupDeadlineAt?.millisecondsSinceEpoch,
+          'pickedUpAtMs': order.pickedUpAt?.millisecondsSinceEpoch,
+          'cancelledAtMs': order.cancelledAt?.millisecondsSinceEpoch,
+          'createdAtMs': order.createdAt.millisecondsSinceEpoch,
+          'updatedAtMs': order.updatedAt.millisecondsSinceEpoch,
           'deviceId': _deviceId,
         },
         SetOptions(merge: true),
       );
     } catch (e) {
-      debugPrint('pushItemPhoto error: $e');
+      debugPrint('pushOrder error: $e');
     }
   }
 
-  Future<bool> _applyRemotePhoto(Map<String, dynamic> data) async {
-    final barcode = (data['itemBarcode'] ?? '').toString().trim();
-    if (barcode.isEmpty) return false;
-
-    final item = await (_db.select(_db.items)
-          ..where((i) => i.barcode.equals(barcode)))
-        .getSingleOrNull();
-    if (item == null) return false;
-
-    final base64Data = (data['photoBase64'] ?? '').toString();
-    if (base64Data.isEmpty) {
-      if (item.photoPath != null) {
-        await (_db.update(_db.items)..where((i) => i.id.equals(item.id)))
-            .write(const ItemsCompanion(photoPath: Value(null)));
-        return true;
-      }
-      return false;
-    }
-
-    try {
-      final bytes = base64Decode(base64Data);
-      final versionMs = (data['updatedAtMs'] as num?)?.toInt();
-      final savedPath = await FileStorage.saveItemPhotoBytes(
-        bytes,
-        barcode,
-        versionMs: versionMs,
-      );
-      await (_db.update(_db.items)..where((i) => i.id.equals(item.id)))
-          .write(ItemsCompanion(photoPath: Value(savedPath)));
-      return true;
-    } catch (e) {
-      debugPrint('_applyRemotePhoto error: $e');
-      return false;
-    }
-  }
-
-  /// Upload seluruh nomor seri milik satu barang ke Firestore.
-  Future<void> pushSerialNumbersForItem(int itemId) async {
+  /// Unggah satu log perubahan status ke `service_logs`.
+  Future<void> pushLog(ServiceLog log) async {
     if (!_firebaseReady) return;
     try {
-      final item = await (_db.select(_db.items)
-            ..where((i) => i.id.equals(itemId)))
-          .getSingleOrNull();
-      if (item == null) return;
-      final serials = await (_db.select(_db.serialNumbers)
-            ..where((s) => s.itemId.equals(itemId)))
-          .get();
-      for (final sn in serials) {
-        await _pushSingleSerial(item.barcode, sn);
-      }
+      await _firestore.collection(_colLogs).doc(log.syncUuid).set(
+        {
+          'syncUuid': log.syncUuid,
+          'serviceOrderUuid': log.serviceOrderUuid,
+          'serviceCode': log.serviceCode,
+          'fromStatus': log.fromStatus,
+          'toStatus': log.toStatus,
+          'actorName': log.actorName,
+          'actorRole': log.actorRole,
+          'note': log.note,
+          'createdAtMs': log.createdAt.millisecondsSinceEpoch,
+          'deviceId': _deviceId,
+        },
+        SetOptions(merge: true),
+      );
     } catch (e) {
-      debugPrint('pushSerialNumbersForItem error: $e');
+      debugPrint('pushLog error: $e');
     }
   }
 
-  Future<void> _pushSingleSerial(String barcode, SerialNumber sn) async {
-    final docId = '${_docKey(barcode)}__${_docKey(sn.serialNumber)}';
-    await _firestore.collection(_colSerials).doc(docId).set(
-      {
-        'itemBarcode': barcode,
-        'serialNumber': sn.serialNumber,
-        'status': sn.status,
-        'dateInMs': sn.dateIn.millisecondsSinceEpoch,
-        'dateOutMs': sn.dateOut?.millisecondsSinceEpoch,
-        'notes': sn.notes,
+  /// Hapus data servis di Firestore + tulis tombstone agar ikut terhapus di HP ke-2.
+  Future<void> deleteOrderRemote(String syncUuid) async {
+    if (!_firebaseReady) return;
+    _deletedUuidsCache.add(syncUuid);
+    try {
+      await _firestore.collection(_colDeletedOrders).doc(syncUuid).set({
+        'syncUuid': syncUuid,
+        'deletedAtMs': DateTime.now().millisecondsSinceEpoch,
         'deviceId': _deviceId,
-        'updatedAtMs': DateTime.now().millisecondsSinceEpoch,
-      },
-      SetOptions(merge: true),
-    );
+      });
+      await _firestore.collection(_colOrders).doc(syncUuid).delete();
+
+      final logQuery = await _firestore
+          .collection(_colLogs)
+          .where('serviceOrderUuid', isEqualTo: syncUuid)
+          .get();
+      for (final doc in logQuery.docs) {
+        await doc.reference.delete();
+      }
+    } catch (e) {
+      debugPrint('deleteOrderRemote error: $e');
+    }
   }
 
-  /// Upload transaksi baru ke Firestore agar HP lain menerima data + pop-up notifikasi.
-  Future<void> pushTransaction({
-    required StockTransaction tx,
-    required Item item,
-    required User user,
-  }) async {
-    if (!_firebaseReady) return;
-    try {
-      final docId = _txDocKey(item.barcode, tx);
-      await _firestore.collection(_colTransactions).doc(docId).set(
-        {
-          'itemBarcode': item.barcode,
-          'itemName': item.name,
-          'userName': user.name,
-          'userRole': user.role,
-          'type': tx.type,
-          'quantity': tx.quantity,
-          'stockBefore': tx.stockBefore,
-          'stockAfter': tx.stockAfter,
-          'transactionDateMs': tx.transactionDate.millisecondsSinceEpoch,
-          'unitPrice': tx.unitPrice,
-          'partyName': tx.partyName,
-          'outReason': tx.outReason,
-          'serialNumbersJson': tx.serialNumbersJson,
-          'notes': tx.notes,
-          'createdAtMs': tx.createdAt.millisecondsSinceEpoch,
-          'deviceId': _deviceId,
-        },
-        SetOptions(merge: true),
-      );
-      await _markTxApplied(docId);
-    } catch (e) {
-      debugPrint('pushTransaction error: $e');
+  /// Khusus Admin: menghapus koleksi lama barang & foto di Firebase Firestore
+  /// TANPA menghapus database Firebase, koleksi `users`, maupun data servis baru.
+  Future<int> cleanupLegacyStockCollections() async {
+    if (!_firebaseReady) {
+      await initializeFirebase();
+      if (!_firebaseReady) {
+        throw StateError('Firebase belum terhubung. Pastikan internet aktif.');
+      }
     }
+
+    var deletedCount = 0;
+    for (final col in _legacyCollections) {
+      while (true) {
+        final snap = await _firestore.collection(col).limit(200).get();
+        if (snap.docs.isEmpty) break;
+        final batch = _firestore.batch();
+        for (final doc in snap.docs) {
+          batch.delete(doc.reference);
+          deletedCount++;
+        }
+        await batch.commit();
+      }
+    }
+    return deletedCount;
   }
 
   Future<void> _applyRemoteUser(Map<String, dynamic> data) async {
+    final pinHash = (data['pinHash'] ?? '').toString().trim();
     final name = (data['name'] ?? '').toString().trim();
-    final role = (data['role'] ?? UserRole.karyawan.code).toString();
-    final pinHash = (data['pinHash'] ?? '').toString();
-    final isActive = data['isActive'] as bool? ?? true;
-    if (name.isEmpty || pinHash.isEmpty) return;
+    final role = (data['role'] ?? UserRole.karyawan.code).toString().trim();
+    final isActive = data['isActive'] is bool ? data['isActive'] as bool : true;
+    if (pinHash.isEmpty || name.isEmpty) return;
 
     final existing = await (_db.select(_db.users)
-          ..where((u) => u.name.equals(name) & u.role.equals(role)))
+          ..where((u) => u.pinHash.equals(pinHash)))
         .getSingleOrNull();
-
     if (existing == null) {
       await _db.into(_db.users).insert(
             UsersCompanion.insert(
@@ -757,307 +543,141 @@ class CloudSyncService {
       await (_db.update(_db.users)..where((u) => u.id.equals(existing.id)))
           .write(
         UsersCompanion(
-          pinHash: Value(pinHash),
+          name: Value(name),
+          role: Value(role),
           isActive: Value(isActive),
         ),
       );
     }
   }
 
-  Future<void> _applyRemoteItem(Map<String, dynamic> data) async {
-    final barcode = (data['barcode'] ?? '').toString().trim();
-    final name = (data['name'] ?? '').toString().trim();
-    if (barcode.isEmpty || name.isEmpty) return;
-
-    final remoteUpdatedMs = (data['updatedAtMs'] as num?)?.toInt() ?? 0;
-    final remoteUpdated =
-        DateTime.fromMillisecondsSinceEpoch(remoteUpdatedMs > 0
-            ? remoteUpdatedMs
-            : DateTime.now().millisecondsSinceEpoch);
-
-    final existing = await (_db.select(_db.items)
-          ..where((i) => i.barcode.equals(barcode)))
-        .getSingleOrNull();
-
-    final entryDate = DateTime.fromMillisecondsSinceEpoch(
-      (data['entryDateMs'] as num?)?.toInt() ??
-          DateTime.now().millisecondsSinceEpoch,
-    );
-    final expiryMs = (data['expiryDateMs'] as num?)?.toInt();
-    final expiryDate =
-        expiryMs != null ? DateTime.fromMillisecondsSinceEpoch(expiryMs) : null;
-
-    if (existing == null) {
-      await _db.into(_db.items).insert(
-            ItemsCompanion.insert(
-              barcode: barcode,
-              name: name,
-              category: (data['category'] ?? ItemCategory.aksesori.code)
-                  .toString(),
-              brand: Value((data['brand'] ?? '').toString()),
-              modelType: Value((data['modelType'] ?? '').toString()),
-              specProcessor: Value((data['specProcessor'] ?? '').toString()),
-              specRam: Value((data['specRam'] ?? '').toString()),
-              specStorage: Value((data['specStorage'] ?? '').toString()),
-              specOther: Value((data['specOther'] ?? '').toString()),
-              condition:
-                  (data['condition'] ?? ItemCondition.baru.code).toString(),
-              entryDate: entryDate,
-              expiryDate: Value(expiryDate),
-              purchasePrice:
-                  Value((data['purchasePrice'] as num?)?.toInt() ?? 0),
-              salePrice: Value((data['salePrice'] as num?)?.toInt() ?? 0),
-              stock: Value((data['stock'] as num?)?.toInt() ?? 0),
-              minStock: Value((data['minStock'] as num?)?.toInt() ?? 1),
-              supplier: Value((data['supplier'] ?? '').toString()),
-              rackLocation: Value((data['rackLocation'] ?? '').toString()),
-              notes: Value((data['notes'] ?? '').toString()),
-              updatedAt: Value(remoteUpdated),
-            ),
-          );
-    } else if (remoteUpdated.isAfter(existing.updatedAt) ||
-        remoteUpdated.isAtSameMomentAs(existing.updatedAt)) {
-      await (_db.update(_db.items)..where((i) => i.id.equals(existing.id)))
-          .write(
-        ItemsCompanion(
-          name: Value(name),
-          category: Value((data['category'] ?? existing.category).toString()),
-          brand: Value((data['brand'] ?? '').toString()),
-          modelType: Value((data['modelType'] ?? '').toString()),
-          specProcessor: Value((data['specProcessor'] ?? '').toString()),
-          specRam: Value((data['specRam'] ?? '').toString()),
-          specStorage: Value((data['specStorage'] ?? '').toString()),
-          specOther: Value((data['specOther'] ?? '').toString()),
-          condition:
-              Value((data['condition'] ?? existing.condition).toString()),
-          entryDate: Value(entryDate),
-          expiryDate: Value(expiryDate),
-          purchasePrice: Value(
-            (data['purchasePrice'] as num?)?.toInt() ?? existing.purchasePrice,
-          ),
-          salePrice: Value(
-            (data['salePrice'] as num?)?.toInt() ?? existing.salePrice,
-          ),
-          stock: Value((data['stock'] as num?)?.toInt() ?? existing.stock),
-          minStock:
-              Value((data['minStock'] as num?)?.toInt() ?? existing.minStock),
-          supplier: Value((data['supplier'] ?? '').toString()),
-          rackLocation: Value((data['rackLocation'] ?? '').toString()),
-          notes: Value((data['notes'] ?? '').toString()),
-          updatedAt: Value(remoteUpdated),
-        ),
-      );
+  Future<bool> _applyRemoteOrder(String uuid, Map<String, dynamic> data) async {
+    final serviceCode = (data['serviceCode'] ?? '').toString().trim();
+    final customerName = (data['customerName'] ?? '').toString().trim();
+    final brandModel = (data['brandModel'] ?? '').toString().trim();
+    final complaint = (data['complaint'] ?? '').toString().trim();
+    if (serviceCode.isEmpty || customerName.isEmpty || brandModel.isEmpty) {
+      return false;
     }
+
+    final receivedAt = _asDateTime(data['receivedAtMs']) ?? DateTime.now();
+    final createdAt = _asDateTime(data['createdAtMs']) ?? receivedAt;
+    final updatedAt = _asDateTime(data['updatedAtMs']) ?? createdAt;
+
+    return _ref.read(serviceDaoProvider).upsertFromRemote(
+          ServiceOrdersCompanion.insert(
+            syncUuid: uuid,
+            serviceCode: serviceCode,
+            customerName: customerName,
+            customerPhone: Value((data['customerPhone'] ?? '').toString()),
+            deviceType:
+                (data['deviceType'] ?? ServiceDeviceType.laptop.code).toString(),
+            brandModel: brandModel,
+            serialNumber: Value((data['serialNumber'] ?? '').toString()),
+            accessories: Value((data['accessories'] ?? '').toString()),
+            physicalCondition:
+                Value((data['physicalCondition'] ?? '').toString()),
+            complaint: complaint.isEmpty ? '-' : complaint,
+            diagnosis: Value((data['diagnosis'] ?? '').toString()),
+            repairAction: Value((data['repairAction'] ?? '').toString()),
+            status:
+                Value((data['status'] ?? ServiceStatus.diterima.code).toString()),
+            cancelReason: Value((data['cancelReason'] ?? '').toString()),
+            cancelNote: Value((data['cancelNote'] ?? '').toString()),
+            estimatedCost: Value(_asInt(data['estimatedCost'])),
+            finalCost: Value(_asInt(data['finalCost'])),
+            internalCost: Value(_asInt(data['internalCost'])),
+            paymentMethod: Value((data['paymentMethod'] ?? '').toString()),
+            technicianName: Value((data['technicianName'] ?? '').toString()),
+            receivedByName: Value((data['receivedByName'] ?? '').toString()),
+            pickedUpBy: Value((data['pickedUpBy'] ?? '').toString()),
+            notes: Value((data['notes'] ?? '').toString()),
+            receivedAt: receivedAt,
+            checkStartedAt: Value(_asDateTime(data['checkStartedAtMs'])),
+            checkAlarmAt: Value(_asDateTime(data['checkAlarmAtMs'])),
+            checkFollowupAt: Value(_asDateTime(data['checkFollowupAtMs'])),
+            workStartedAt: Value(_asDateTime(data['workStartedAtMs'])),
+            workDeadlineAt: Value(_asDateTime(data['workDeadlineAtMs'])),
+            completedAt: Value(_asDateTime(data['completedAtMs'])),
+            pickupDeadlineAt: Value(_asDateTime(data['pickupDeadlineAtMs'])),
+            pickedUpAt: Value(_asDateTime(data['pickedUpAtMs'])),
+            cancelledAt: Value(_asDateTime(data['cancelledAtMs'])),
+            createdAt: Value(createdAt),
+            updatedAt: Value(updatedAt),
+          ),
+        );
   }
 
-  Future<void> _applyRemoteSerial(Map<String, dynamic> data) async {
-    final barcode = (data['itemBarcode'] ?? '').toString().trim();
-    final serialNumber = (data['serialNumber'] ?? '').toString().trim();
-    if (barcode.isEmpty || serialNumber.isEmpty) return;
+  Future<void> _applyRemoteLog(String uuid, Map<String, dynamic> data) async {
+    final orderUuid = (data['serviceOrderUuid'] ?? '').toString().trim();
+    final toStatus = (data['toStatus'] ?? '').toString().trim();
+    if (orderUuid.isEmpty || toStatus.isEmpty) return;
 
-    final item = await (_db.select(_db.items)
-          ..where((i) => i.barcode.equals(barcode)))
-        .getSingleOrNull();
-    if (item == null) return;
-
-    final dateIn = DateTime.fromMillisecondsSinceEpoch(
-      (data['dateInMs'] as num?)?.toInt() ??
-          DateTime.now().millisecondsSinceEpoch,
-    );
-    final dateOutMs = (data['dateOutMs'] as num?)?.toInt();
-    final dateOut = dateOutMs != null
-        ? DateTime.fromMillisecondsSinceEpoch(dateOutMs)
-        : null;
-
-    final existing = await (_db.select(_db.serialNumbers)
-          ..where((s) =>
-              s.itemId.equals(item.id) & s.serialNumber.equals(serialNumber)))
-        .getSingleOrNull();
-
-    if (existing == null) {
-      await _db.into(_db.serialNumbers).insert(
-            SerialNumbersCompanion.insert(
-              itemId: item.id,
-              serialNumber: serialNumber,
-              status:
-                  Value((data['status'] ?? SerialStatus.tersedia.code).toString()),
-              dateIn: dateIn,
-              dateOut: Value(dateOut),
-              notes: Value((data['notes'] ?? '').toString()),
-            ),
-          );
-    } else {
-      await (_db.update(_db.serialNumbers)
-            ..where((s) => s.id.equals(existing.id)))
-          .write(
-        SerialNumbersCompanion(
-          status:
-              Value((data['status'] ?? existing.status).toString()),
-          dateOut: Value(dateOut),
-          notes: Value((data['notes'] ?? existing.notes).toString()),
-        ),
-      );
-    }
-  }
-
-  Future<bool> _applyRemoteTransaction(
-    String remoteDocId,
-    Map<String, dynamic> data, {
-    required bool notifyIfNew,
-  }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final applied = (prefs.getStringList(_prefAppliedTxIds) ?? []).toSet();
-    if (applied.contains(remoteDocId)) return false;
-
-    final barcode = (data['itemBarcode'] ?? '').toString().trim();
-    if (barcode.isEmpty) return false;
-
-    // Pastikan item sudah ada lokal (ambil dari Firestore jika belum).
-    var item = await (_db.select(_db.items)
-          ..where((i) => i.barcode.equals(barcode)))
-        .getSingleOrNull();
-    if (item == null) {
-      final itemDoc =
-          await _firestore.collection(_colItems).doc(_docKey(barcode)).get();
-      if (itemDoc.data() != null) {
-        await _applyRemoteItem(itemDoc.data()!);
-        item = await (_db.select(_db.items)
-              ..where((i) => i.barcode.equals(barcode)))
-            .getSingleOrNull();
-      }
-    }
-    if (item == null) return false;
-
-    // Pastikan user pengirim ada lokal.
-    final userName = (data['userName'] ?? 'Pengguna').toString();
-    final userRole = (data['userRole'] ?? UserRole.karyawan.code).toString();
-    var user = await (_db.select(_db.users)
-          ..where((u) => u.name.equals(userName)))
-        .getSingleOrNull();
-    if (user == null) {
-      final allUsers = await _db.select(_db.users).get();
-      user = allUsers.isNotEmpty ? allUsers.first : null;
-    }
-    if (user == null) return false;
-
-    final typeCode = (data['type'] ?? TransactionType.masuk.code).toString();
-    final type = TransactionType.fromCode(typeCode);
-    final qty = (data['quantity'] as num?)?.toInt() ?? 0;
-    final stockBefore = (data['stockBefore'] as num?)?.toInt() ?? 0;
-    final stockAfter = (data['stockAfter'] as num?)?.toInt() ?? item.stock;
-    final unitPrice = (data['unitPrice'] as num?)?.toInt() ?? 0;
-    final partyName = (data['partyName'] ?? '').toString();
-    final outReason = data['outReason']?.toString();
-    final notes = (data['notes'] ?? '').toString();
-    final txDate = DateTime.fromMillisecondsSinceEpoch(
-      (data['transactionDateMs'] as num?)?.toInt() ??
-          DateTime.now().millisecondsSinceEpoch,
-    );
-    final createdAt = DateTime.fromMillisecondsSinceEpoch(
-      (data['createdAtMs'] as num?)?.toInt() ??
-          DateTime.now().millisecondsSinceEpoch,
-    );
-
-    await _db.into(_db.stockTransactions).insert(
-          StockTransactionsCompanion.insert(
-            itemId: item.id,
-            userId: user.id,
-            type: type.code,
-            quantity: qty,
-            stockBefore: stockBefore,
-            stockAfter: stockAfter,
-            transactionDate: txDate,
-            unitPrice: Value(unitPrice),
-            partyName: Value(partyName),
-            outReason: Value(outReason),
-            serialNumbersJson:
-                Value((data['serialNumbersJson'] ?? '[]').toString()),
-            notes: Value(notes),
+    final createdAt = _asDateTime(data['createdAtMs']) ?? DateTime.now();
+    await _ref.read(serviceDaoProvider).insertLogFromRemote(
+          ServiceLogsCompanion.insert(
+            syncUuid: uuid,
+            serviceOrderUuid: orderUuid,
+            serviceCode: Value((data['serviceCode'] ?? '').toString()),
+            fromStatus: Value((data['fromStatus'] ?? '').toString()),
+            toStatus: toStatus,
+            actorName: Value((data['actorName'] ?? '').toString()),
+            actorRole: Value((data['actorRole'] ?? '').toString()),
+            note: Value((data['note'] ?? '').toString()),
             createdAt: Value(createdAt),
           ),
         );
-
-    await _markTxApplied(remoteDocId);
-
-    // Kirim notifikasi pop-up instan ke HP ini (baik sebelum login PIN, Admin, maupun Karyawan).
-    // Harga beli/modal HANYA ditampilkan jika sedang login sebagai Admin.
-    if (notifyIfNew) {
-      final activeUser = _getCurrentUser?.call();
-      final isViewingAsAdmin = activeUser != null &&
-          UserRole.fromCode(activeUser.role) == UserRole.admin;
-
-      if (type == TransactionType.masuk) {
-        await NotificationService.instance.showStockInNotification(
-          itemName: item.name,
-          quantity: qty,
-          newStock: stockAfter,
-          actorName: userName,
-          actorRole: UserRole.fromCode(userRole),
-          supplier: partyName,
-          unitPurchasePrice: unitPrice,
-          showPurchasePrice: isViewingAsAdmin,
-        );
-      } else if (type == TransactionType.keluar) {
-        await NotificationService.instance.showStockOutNotification(
-          itemName: item.name,
-          quantity: qty,
-          remainingStock: stockAfter,
-          reason: OutReason.fromCode(outReason),
-          actorName: userName,
-          actorRole: UserRole.fromCode(userRole),
-          buyerOrDestination: partyName,
-          salePricePerUnit: unitPrice,
-        );
-      }
-    }
-
-    return true;
   }
 
-  Future<void> _refreshWarrantyReminders() async {
-    final items = await _db.select(_db.items).get();
-    await NotificationService.instance.syncWarrantyReminders(
-      items,
-      showImmediateSummary: true,
+  Future<void> _notifyRemoteLogEvent(Map<String, dynamic> data) async {
+    final orderUuid = (data['serviceOrderUuid'] ?? '').toString();
+    final fromStatus = (data['fromStatus'] ?? '').toString();
+    final toStatusCode = (data['toStatus'] ?? '').toString();
+    final actorName = (data['actorName'] ?? '').toString();
+    final actorRole = (data['actorRole'] ?? '').toString();
+    final note = (data['note'] ?? '').toString();
+
+    final order =
+        await _ref.read(serviceDaoProvider).getOrderByUuid(orderUuid);
+    if (order == null) return;
+
+    final toStatus = ServiceStatus.fromCode(toStatusCode);
+    final isNew = fromStatus.isEmpty;
+    final title = isNew
+        ? 'Servis Baru Diterima!'
+        : (fromStatus == toStatusCode
+            ? 'Update Servis: ${order.serviceCode}'
+            : 'Status Servis: ${toStatus.label}');
+
+    await NotificationService.instance.showServiceEventNotification(
+      order: order,
+      eventTitle: title,
+      actorLabel:
+          actorRole.isNotEmpty ? '$actorName ($actorRole)' : actorName,
+      extraNote: note,
     );
   }
 
-  Future<void> _markTxApplied(String docId) async {
-    final prefs = await SharedPreferences.getInstance();
-    final set = (prefs.getStringList(_prefAppliedTxIds) ?? []).toSet();
-    set.add(docId);
-    // Simpan maksimal 1000 ID terbaru agar SharedPreferences tetap ringan.
-    final list = set.length > 1000 ? set.skip(set.length - 1000).toList() : set.toList();
-    await prefs.setStringList(_prefAppliedTxIds, list);
+  Future<void> _resyncAlarms() async {
+    final orders = await _ref.read(serviceDaoProvider).getActiveOrders();
+    await NotificationService.instance.syncServiceAlarms(orders);
   }
 
-  void _touchSynced() {
-    _setStatus(
-      CloudSyncStatus(
-        available: true,
-        syncing: false,
-        lastSyncedAt: DateTime.now(),
-        message: 'Tersinkron dengan cloud',
-      ),
-    );
+  int _asInt(dynamic raw) {
+    if (raw is int) return raw;
+    if (raw is double) return raw.toInt();
+    if (raw is String) return int.tryParse(raw) ?? 0;
+    return 0;
   }
 
-  void _setStatus(CloudSyncStatus status) {
-    _ref.read(cloudSyncStatusProvider.notifier).update(status);
+  DateTime? _asDateTime(dynamic raw) {
+    final ms = _asInt(raw);
+    if (ms <= 0) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms);
   }
 
-  String _docKey(String raw) {
-    final cleaned =
-        raw.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9_-]'), '_');
-    return cleaned.isEmpty ? 'unknown' : cleaned;
-  }
-
-  String _userDocKey(String name, String role) {
-    return '${_docKey(role)}__${_docKey(name)}';
-  }
-
-  String _txDocKey(String barcode, StockTransaction tx) {
-    return '${_docKey(barcode)}_${tx.type}_${tx.quantity}_${tx.stockBefore}_${tx.stockAfter}_${tx.createdAt.millisecondsSinceEpoch}';
+  void _setStatus(CloudSyncStatus next) {
+    _ref.read(cloudSyncStatusProvider.notifier).update(next);
   }
 
   void dispose() {
@@ -1065,6 +685,5 @@ class CloudSyncService {
       sub.cancel();
     }
     _subs.clear();
-    _started = false;
   }
 }

@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Bridge MethodChannel ke `SyncForegroundService` native Android.
-/// Menjaga koneksi Firebase Firestore tetap hidup di latar belakang dan
-/// menyalakan layar sebentar saat notifikasi penting masuk.
+import '../utils/formatters.dart';
+
+/// Bridge MethodChannel ke `SyncForegroundService` & intent WhatsApp native Android.
 class BackgroundMonitorService {
   BackgroundMonitorService._();
 
@@ -56,6 +56,26 @@ class BackgroundMonitorService {
       await _channel.invokeMethod('requestIgnoreBatteryOptimizations');
     } catch (e) {
       debugPrint('requestIgnoreBatteryOptimizations error: $e');
+    }
+  }
+
+  /// Membuka WhatsApp langsung ke nomor customer dengan draf pesan otomatis.
+  /// Mengembalikan `false` jika nomor kosong atau WhatsApp gagal dibuka.
+  static Future<bool> openWhatsApp({
+    required String phone,
+    required String message,
+  }) async {
+    final normalized = AppFormatters.normalizeWhatsAppNumber(phone);
+    if (normalized.isEmpty) return false;
+    if (!_supported) return false;
+    try {
+      final ok = await _channel.invokeMethod<bool>(
+        'openWhatsApp',
+        {'phone': normalized, 'message': message},
+      );
+      return ok ?? false;
+    } catch (_) {
+      return false;
     }
   }
 }

@@ -13,7 +13,6 @@ import 'core/theme/app_theme.dart';
 import 'core/widgets/app_scaffold.dart';
 import 'features/auth/presentation/login_pin_page.dart';
 import 'features/auth/providers/auth_provider.dart';
-import 'features/dashboard/providers/dashboard_provider.dart';
 import 'features/reports/providers/reports_provider.dart';
 import 'features/splash/presentation/splash_screen.dart';
 
@@ -43,14 +42,13 @@ class _ArthaTechnoAppState extends ConsumerState<ArthaTechnoApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Pastikan pemantau latar belakang tetap menyala setiap kali app kembali aktif.
     if (state == AppLifecycleState.resumed) {
       unawaited(_ensureMonitorRunning());
     }
   }
 
-  /// Menyalakan izin, layanan latar belakang, pengingat garansi, dan listener Firebase
-  /// SEGERA saat aplikasi dibuka (bahkan SEBELUM pengguna memasukkan PIN).
+  /// Menyalakan izin, foreground service, alarm jadwal servis, dan listener Firebase
+  /// SEGERA saat aplikasi dibuka (bahkan sebelum pengguna memasukkan PIN).
   Future<void> _bootstrapRealtimeAlerts(
     SplashProgressCallback onProgress,
   ) async {
@@ -59,21 +57,19 @@ class _ArthaTechnoAppState extends ConsumerState<ArthaTechnoApp>
       await NotificationService.instance.requestPermission();
       await _ensureMonitorRunning();
 
-      onProgress(0.45, 'Memuat data stok...');
-      final items = await ref.read(itemDaoProvider).getAllItems();
-      await NotificationService.instance.syncWarrantyReminders(
-        items,
-        showImmediateSummary: true,
+      onProgress(0.45, 'Memuat data servis...');
+      final orders = await ref.read(serviceDaoProvider).getActiveOrders();
+      await NotificationService.instance.syncServiceAlarms(
+        orders,
+        showOverdueSummary: true,
       );
-      onProgress(0.72, 'Memuat data stok...');
+      onProgress(0.72, 'Memuat data servis...');
     } catch (_) {}
 
     onProgress(0.84, 'Hampir selesai...');
     await ref.read(cloudSyncServiceProvider).start(
-          getCurrentUser: () => ref.read(currentUserProvider),
           onDataChanged: () {
-            ref.invalidate(dashboardSummaryProvider);
-            ref.invalidate(reportSummaryProvider);
+            ref.invalidate(serviceReportSummaryProvider);
           },
         );
   }

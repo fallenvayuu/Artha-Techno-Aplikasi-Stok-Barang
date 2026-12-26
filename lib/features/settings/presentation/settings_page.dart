@@ -9,10 +9,11 @@ import '../../../core/services/cloud_sync_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/service_alarm_helper.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/update_banner.dart';
 import '../../auth/providers/auth_provider.dart';
-import '../../dashboard/providers/dashboard_provider.dart';
+import '../../reports/presentation/reports_page.dart';
 import '../../reports/providers/reports_provider.dart';
 import '../services/backup_service.dart';
 import 'manage_users_page.dart';
@@ -66,7 +67,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       context,
       title: 'Restore Database?',
       message:
-          'Data saat ini akan diganti dengan isi file backup yang Anda pilih. Pastikan Anda sudah membuat backup terbaru terlebih dahulu.',
+          'Data saat ini akan diganti dengan isi file backup yang Anda pilih.',
       confirmLabel: 'Pilih File Backup',
       destructive: true,
     );
@@ -77,14 +78,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       final sourcePath = await BackupService.pickAndValidateBackupFile();
       if (sourcePath == null) return;
 
-      // Tutup koneksi Drift lama, timpa file, lalu invalidate provider agar dibuka ulang.
       final db = ref.read(appDatabaseProvider);
       await db.close();
       await BackupService.replaceDatabaseFile(sourcePath);
 
       ref.invalidate(appDatabaseProvider);
-      ref.invalidate(dashboardSummaryProvider);
-      ref.invalidate(reportSummaryProvider);
+      ref.invalidate(serviceReportSummaryProvider);
       ref.read(currentUserProvider.notifier).logout();
 
       if (mounted) {
@@ -106,6 +105,44 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 
+  Future<void> _cleanupLegacyCloudData() async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Hapus Barang & Foto Lama di Firebase?',
+      message:
+          'Tindakan ini HANYA menghapus koleksi lama (items, item_photos, deleted_items, serial_numbers, stock_transactions).\n\n'
+          'Database Firebase, akun pengguna (users), dan seluruh data servis TIDAK disentuh.',
+      confirmLabel: 'Hapus Data Lama',
+      destructive: true,
+    );
+    if (!ok) return;
+
+    setState(() => _busy = true);
+    try {
+      final count = await ref
+          .read(cloudSyncServiceProvider)
+          .cleanupLegacyStockCollections();
+      if (mounted) {
+        showAppSnackBar(
+          context,
+          count == 0
+              ? 'Tidak ada data barang & foto lama tersisa di Firebase.'
+              : 'Berhasil menghapus $count dokumen barang/foto lama di Firebase.',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        showAppSnackBar(
+          context,
+          'Gagal membersihkan cloud: $e',
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
@@ -119,7 +156,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
         children: [
-          // Profil pengguna aktif
           if (user != null)
             Card(
               child: Padding(
@@ -152,8 +188,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           const SizedBox(height: 2),
                           Text(
                             isAdmin
-                                ? 'Peran: Admin (akses penuh termasuk harga beli)'
-                                : 'Peran: Karyawan (harga beli disembunyikan)',
+                                ? 'Peran: Admin (akses penuh termasuk modal & hapus servis)'
+                                : 'Peran: Karyawan (input & update proses servis)',
                             style: TextStyle(
                               color: cs.onSurfaceVariant,
                               fontSize: 12.5,
@@ -169,9 +205,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
           const SizedBox(height: 16),
 
-          // Kelola Pengguna (khusus Admin)
           Text(
-            'Akses & Pengguna',
+            'Akses & Laporan',
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -180,12 +215,26 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           Card(
             child: Column(
               children: [
+                ListTile(
+                  leading: const Icon(Icons.assessment_outlined),
+                  title: const Text('Laporan Servis (Excel & PDF)'),
+                  subtitle: const Text(
+                    'Rekap servis masuk, selesai, diambil, cancel & omzet',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ReportsPage()),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
                 if (isAdmin) ...[
                   ListTile(
                     leading: const Icon(Icons.manage_accounts_outlined),
                     title: const Text('Kelola Pengguna & PIN'),
                     subtitle: const Text(
-                      'Tambah, ubah peran, aktif/nonaktif akun',
+                      'Tambah, ubah peran, aktif/nonaktif akun (sinkron cloud)',
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () {
@@ -229,73 +278,85 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
           const SizedBox(height: 18),
 
-          // Sinkronisasi Cloud Real-Time (Firebase Firestore)
           Text(
-            'Sinkronisasi Cloud Real-Time',
+            'Sinkronisasi Firebase Real-Time',
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
           ),
           const SizedBox(height: 8),
           Card(
-            child: ListTile(
-              leading: Icon(
-                syncStatus.available
-                    ? Icons.cloud_done_outlined
-                    : Icons.cloud_off_outlined,
-                color: syncStatus.available
-                    ? AppTheme.successColor
-                    : cs.onSurfaceVariant,
-              ),
-              title: Text(
-                syncStatus.syncing
-                    ? 'Menyinkronkan data...'
-                    : syncStatus.message,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(
-                syncStatus.lastSyncedAt != null
-                    ? 'Terakhir sinkron: ${AppFormatters.dateTime(syncStatus.lastSyncedAt!)}'
-                    : 'Data barang & transaksi otomatis sama di semua HP',
-              ),
-              trailing: syncStatus.syncing
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : IconButton(
-                      tooltip: 'Sinkronkan Sekarang',
-                      icon: const Icon(Icons.sync_rounded),
-                      onPressed: () async {
-                        await ref.read(cloudSyncServiceProvider).syncNow();
-                        if (mounted) {
-                          showAppSnackBar(
-                            context,
-                            'Sinkronisasi cloud selesai.',
-                          );
-                        }
-                      },
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(
+                    syncStatus.available
+                        ? Icons.cloud_done_outlined
+                        : Icons.cloud_off_outlined,
+                    color: syncStatus.available
+                        ? AppTheme.successColor
+                        : cs.onSurfaceVariant,
+                  ),
+                  title: Text(
+                    syncStatus.syncing
+                        ? 'Menyinkronkan data...'
+                        : syncStatus.message,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    syncStatus.lastSyncedAt != null
+                        ? 'Terakhir sinkron: ${AppFormatters.dateTime(syncStatus.lastSyncedAt!)}'
+                        : 'Input servisan otomatis muncul di ke-2 HP',
+                  ),
+                  trailing: syncStatus.syncing
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : IconButton(
+                          tooltip: 'Sinkronkan Sekarang',
+                          icon: const Icon(Icons.sync_rounded),
+                          onPressed: () async {
+                            await ref.read(cloudSyncServiceProvider).syncNow();
+                            if (mounted) {
+                              showAppSnackBar(
+                                context,
+                                'Sinkronisasi cloud selesai.',
+                              );
+                            }
+                          },
+                        ),
+                ),
+                if (isAdmin) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.cleaning_services_outlined,
+                      color: AppTheme.warningColor,
                     ),
-              onTap: syncStatus.syncing
-                  ? null
-                  : () async {
-                      await ref.read(cloudSyncServiceProvider).syncNow();
-                      if (mounted) {
-                        showAppSnackBar(
-                          context,
-                          'Sinkronisasi cloud selesai.',
-                        );
-                      }
-                    },
+                    title: const Text('Hapus Data Barang & Foto Lama (Cloud)'),
+                    subtitle: const Text(
+                      'Hanya menghapus koleksi stok & foto lama; akun & servis tetap aman',
+                    ),
+                    trailing: _busy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.chevron_right_rounded),
+                    onTap: _busy ? null : _cleanupLegacyCloudData,
+                  ),
+                ],
+              ],
             ),
           ),
 
           const SizedBox(height: 18),
 
-          // Notifikasi Pop-up (Admin & Karyawan)
           Text(
-            'Notifikasi Pop-up',
+            'Alarm & Notifikasi Pop-up',
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -306,9 +367,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               children: [
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_active_outlined),
-                  title: const Text('Notifikasi Latar Belakang'),
+                  title: const Text('Alarm & Pop-up Latar Belakang'),
                   subtitle: const Text(
-                    'Pop-up ala WhatsApp untuk barang masuk, keluar/terjual, dan garansi mau habis',
+                    'Notifikasi cek 2-3 hr, pengerjaan 7 hr, ambil 1 bln & update servis di ke-2 HP',
                   ),
                   value: notifEnabled,
                   onChanged: (value) async {
@@ -316,17 +377,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         .read(notificationsEnabledProvider.notifier)
                         .setEnabled(value);
                     if (value) {
-                      final items =
-                          await ref.read(itemDaoProvider).getAllItems();
+                      final orders =
+                          await ref.read(serviceDaoProvider).getActiveOrders();
                       await NotificationService.instance
-                          .syncWarrantyReminders(items);
+                          .syncServiceAlarms(orders);
                     }
                     if (mounted) {
                       showAppSnackBar(
                         context,
                         value
-                            ? 'Notifikasi pop-up diaktifkan.'
-                            : 'Notifikasi pop-up dimatikan.',
+                            ? 'Alarm & notifikasi pop-up diaktifkan.'
+                            : 'Alarm & notifikasi pop-up dimatikan.',
                       );
                     }
                   },
@@ -342,8 +403,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   title: const Text('Bebas Pembatasan Baterai'),
                   subtitle: Text(
                     _batteryIgnored
-                        ? 'Aktif • Notifikasi tetap muncul saat layar mati/terkunci'
-                        : 'Ketuk agar HP tidak mematikan notifikasi di latar belakang',
+                        ? 'Aktif • Alarm tetap muncul saat layar mati/terkunci'
+                        : 'Ketuk agar HP tidak mematikan alarm di latar belakang',
                   ),
                   trailing: _batteryIgnored
                       ? const Icon(
@@ -363,7 +424,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.send_to_mobile_outlined),
-                  title: const Text('Kirim Tes Notifikasi'),
+                  title: const Text('Kirim Tes Alarm & Notifikasi'),
                   subtitle: const Text(
                     'Coba tampilkan banner pop-up sekarang di HP Anda',
                   ),
@@ -384,48 +445,38 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.event_busy_outlined),
-                  title: const Text('Cek Pengingat Garansi Sekarang'),
+                  leading: const Icon(Icons.alarm_rounded),
+                  title: const Text('Cek Alarm Terlambat Sekarang'),
                   subtitle: const Text(
-                    'Periksa & tampilkan barang dengan garansi/expired ≤ 30 hari',
+                    'Periksa servis yang melewati batas cek, pengerjaan, atau ambil',
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () async {
-                    final items =
-                        await ref.read(itemDaoProvider).getAllItems();
+                    final orders =
+                        await ref.read(serviceDaoProvider).getActiveOrders();
                     final now = DateTime.now();
-                    final today = DateTime(now.year, now.month, now.day);
-                    final cutoff = today.add(
-                      const Duration(days: AppConstants.expiryWarningDays),
-                    );
-                    final expiring = items
-                        .where(
-                          (item) =>
-                              item.stock > 0 &&
-                              item.expiryDate != null &&
-                              !DateTime(
-                                item.expiryDate!.year,
-                                item.expiryDate!.month,
-                                item.expiryDate!.day,
-                              ).isAfter(cutoff),
-                        )
+                    final overdue = orders
+                        .map((o) =>
+                            ServiceAlarmHelper.activeAlarmFor(o, now: now))
+                        .whereType<ActiveServiceAlarm>()
+                        .where((a) => a.isOverdue)
                         .toList();
 
-                    if (expiring.isEmpty) {
+                    if (overdue.isEmpty) {
                       if (mounted) {
                         showAppSnackBar(
                           context,
-                          'Tidak ada barang dengan garansi hampir habis.',
+                          'Mantap! Tidak ada servis yang melewati jadwal alarm.',
                         );
                       }
                       return;
                     }
                     await NotificationService.instance
-                        .showWarrantySummaryNow(expiring);
+                        .showOverdueSummaryNow(overdue);
                     if (mounted) {
                       showAppSnackBar(
                         context,
-                        'Ditemukan ${expiring.length} barang garansi mau habis.',
+                        'Ditemukan ${overdue.length} servis melewati jadwal alarm.',
                       );
                     }
                   },
@@ -436,7 +487,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
           const SizedBox(height: 18),
 
-          // Backup & Restore Database
           Text(
             'Database Offline (SQLite)',
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -518,7 +568,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   leading: Icon(Icons.info_outline_rounded),
                   title: Text(AppConstants.appName),
                   subtitle: Text(
-                    'Manajemen Stok Offline-First + Cloud Sync\nDatabase SQLite (Drift) + Firebase • Rupiah (IDR)',
+                    'Tracking Proses Servis & Alarm Otomatis\nDatabase SQLite (Drift) + Firebase Cloud Sync • Rupiah (IDR)',
                   ),
                   isThreeLine: true,
                 ),

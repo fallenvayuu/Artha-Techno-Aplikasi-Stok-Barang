@@ -3,116 +3,78 @@ import 'dart:io';
 import 'package:excel/excel.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../core/database/daos/report_dao.dart';
 import '../../../core/utils/formatters.dart';
+import '../providers/reports_provider.dart';
 
-/// Layanan ekspor laporan stok ke file Excel (.xlsx).
+/// Layanan ekspor laporan servis ke file Excel (.xlsx).
 class ExcelExportService {
   ExcelExportService._();
 
-  static Future<File> generateReportExcel({
-    required ReportSummary summary,
-    required DateTime startDate,
-    required DateTime endDate,
-    required bool includePurchasePrice,
+  static Future<File> exportAndShare(
+    ServiceReportSummary summary, {
+    required bool includeInternalCost,
   }) async {
     final excel = Excel.createExcel();
-    final sheetName = 'Laporan Stok';
-    final defaultSheet = excel.getDefaultSheet();
-    if (defaultSheet != null && defaultSheet != sheetName) {
-      excel.rename(defaultSheet, sheetName);
-    }
+    const sheetName = 'Laporan Servis';
+    excel.rename(excel.getDefaultSheet() ?? 'Sheet1', sheetName);
     final sheet = excel[sheetName];
 
-    // Header judul
-    sheet.appendRow([TextCellValue('${AppConstants.appName} - Laporan Stok')]);
+    sheet.appendRow([TextCellValue('${AppConstants.appName} - Laporan Servis')]);
     sheet.appendRow([
       TextCellValue(
-        'Periode: ${AppFormatters.date(startDate)} s/d ${AppFormatters.date(endDate)}',
+        'Periode: ${AppFormatters.date(summary.range.start)} s/d ${AppFormatters.date(summary.range.end)}',
       ),
     ]);
+    sheet.appendRow([TextCellValue('')]);
     sheet.appendRow([
-      TextCellValue(
-        'Dicetak: ${AppFormatters.dateTime(DateTime.now())}',
-      ),
-    ]);
-    sheet.appendRow([]);
-
-    // Ringkasan angka
-    sheet.appendRow([
-      TextCellValue('Ringkasan'),
-      TextCellValue('Total Masuk (unit)'),
-      IntCellValue(summary.totalInUnits),
-      TextCellValue('Total Keluar (unit)'),
-      IntCellValue(summary.totalOutUnits),
-    ]);
-    sheet.appendRow([
-      TextCellValue(''),
-      TextCellValue('Koreksi Masuk (unit)'),
-      IntCellValue(summary.totalCorrectionInUnits),
-      TextCellValue('Koreksi Keluar (unit)'),
-      IntCellValue(summary.totalCorrectionOutUnits),
-    ]);
-    sheet.appendRow([
-      TextCellValue(''),
-      TextCellValue('Total Penjualan (Rp)'),
-      IntCellValue(summary.totalSaleValue),
-      if (includePurchasePrice) TextCellValue('Total Pembelian (Rp)'),
-      if (includePurchasePrice) IntCellValue(summary.totalPurchaseValue),
-    ]);
-    sheet.appendRow([]);
-
-    // Header tabel transaksi
-    sheet.appendRow([
-      TextCellValue('Tanggal'),
-      TextCellValue('ID'),
-      TextCellValue('Jenis'),
-      TextCellValue('Alasan'),
-      TextCellValue('Barcode'),
-      TextCellValue('Nama Barang'),
-      TextCellValue('Kategori'),
-      TextCellValue('Jumlah'),
-      TextCellValue('Stok Sebelum'),
-      TextCellValue('Stok Sesudah'),
-      TextCellValue('Pihak (Supplier/Pembeli)'),
-      TextCellValue('Harga Satuan (Rp)'),
-      TextCellValue('Subtotal (Rp)'),
-      TextCellValue('Nomor Seri'),
-      TextCellValue('Petugas'),
-      TextCellValue('Catatan'),
+      TextCellValue('Kode Servis'),
+      TextCellValue('Tgl Diterima'),
+      TextCellValue('Customer'),
+      TextCellValue('No HP'),
+      TextCellValue('Perangkat'),
+      TextCellValue('Merek/Tipe'),
+      TextCellValue('Keluhan'),
+      TextCellValue('Status'),
+      TextCellValue('Alasan Cancel'),
+      TextCellValue('Estimasi (Rp)'),
+      TextCellValue('Biaya Akhir (Rp)'),
+      if (includeInternalCost) TextCellValue('Modal (Rp)'),
     ]);
 
-    for (final detail in summary.transactions) {
-      final tx = detail.transaction;
-      final type = detail.typeEnum;
-      final canShowPrice =
-          includePurchasePrice || type == TransactionType.keluar;
-      final price = canShowPrice ? tx.unitPrice : 0;
-      final subtotal = canShowPrice ? tx.unitPrice * tx.quantity : 0;
-
+    for (final o in summary.orders) {
+      final status = ServiceStatus.fromCode(o.status);
       sheet.appendRow([
-        TextCellValue(AppFormatters.dateNumeric(tx.transactionDate)),
-        IntCellValue(tx.id),
-        TextCellValue(type.label),
-        TextCellValue(
-          type == TransactionType.keluar ? detail.outReasonEnum.label : '-',
-        ),
-        TextCellValue(detail.itemBarcode),
-        TextCellValue(detail.itemName),
-        TextCellValue(detail.itemCategory),
-        IntCellValue(tx.quantity),
-        IntCellValue(tx.stockBefore),
-        IntCellValue(tx.stockAfter),
-        TextCellValue(tx.partyName),
-        IntCellValue(price),
-        IntCellValue(subtotal),
-        TextCellValue(detail.serialNumbers.join(', ')),
-        TextCellValue(detail.userName),
-        TextCellValue(tx.notes),
+        TextCellValue(o.serviceCode),
+        TextCellValue(AppFormatters.dateTime(o.receivedAt)),
+        TextCellValue(o.customerName),
+        TextCellValue(o.customerPhone),
+        TextCellValue(o.deviceType),
+        TextCellValue(o.brandModel),
+        TextCellValue(o.complaint),
+        TextCellValue(status.label),
+        TextCellValue(o.cancelReason),
+        IntCellValue(o.estimatedCost),
+        IntCellValue(o.finalCost),
+        if (includeInternalCost) IntCellValue(o.internalCost),
       ]);
     }
+
+    sheet.appendRow([TextCellValue('')]);
+    sheet.appendRow([
+      TextCellValue('Total Servis'),
+      IntCellValue(summary.totalCount),
+      TextCellValue('Total Pendapatan'),
+      IntCellValue(summary.totalRevenue),
+      if (includeInternalCost) ...[
+        TextCellValue('Total Modal'),
+        IntCellValue(summary.totalInternalCost),
+        TextCellValue('Estimasi Laba'),
+        IntCellValue(summary.estimatedProfit),
+      ],
+    ]);
 
     final bytes = excel.encode();
     if (bytes == null) {
@@ -120,10 +82,15 @@ class ExcelExportService {
     }
 
     final dir = await getTemporaryDirectory();
-    final fileName =
-        'Laporan_Stok_ArthaTechno_${AppFormatters.fileStamp()}.xlsx';
-    final file = File(p.join(dir.path, fileName));
+    final file = File(
+      p.join(dir.path, 'Laporan_Servis_ArthaTechno_${AppFormatters.fileStamp()}.xlsx'),
+    );
     await file.writeAsBytes(bytes, flush: true);
+
+    await Share.shareXFiles(
+      [XFile(file.path)],
+      text: 'Laporan Proses Servis ${AppConstants.appName}',
+    );
     return file;
   }
 }

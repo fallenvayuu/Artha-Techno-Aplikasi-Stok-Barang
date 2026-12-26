@@ -1,5 +1,5 @@
 name: cv_artha_techno_stok
-description: Aplikasi manajemen stok barang masuk dan keluar offline untuk CV Artha Techno.
+description: Aplikasi tracking proses servis barang diterima dan alarm jadwal selesai untuk CV Artha Techno.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -21,20 +21,15 @@ dependencies:
   path_provider: ^2.1.5
   path: ^1.9.1
 
-  # Barcode scanner & camera permissions
-  mobile_scanner: ^7.5.1
+  # Permissions & backup file picker
   permission_handler: ^11.4.0
-
-  # Media, compression & file pickers
-  image_picker: ^1.1.2
-  image: ^4.3.0
   file_picker: ^8.3.2
 
   # Formatting & security
   intl: ^0.20.2
   crypto: ^3.0.6
 
-  # Reports export (Excel & PDF) & sharing
+  # Service reports export (Excel & PDF) & sharing
   excel: ^4.0.6
   pdf: ^3.11.3
   printing: ^5.14.2
@@ -45,7 +40,7 @@ dependencies:
   cloud_firestore: ^5.6.5
   uuid: ^4.5.1
 
-  # Local notifications (WhatsApp-style heads-up banners)
+  # Local notifications & exact alarms (WhatsApp-style heads-up banners)
   flutter_local_notifications: ^18.0.1
   timezone: ^0.9.4
   shared_preferences: ^2.5.2

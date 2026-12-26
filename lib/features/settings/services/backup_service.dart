@@ -31,7 +31,7 @@ class BackupService {
 
     await Share.shareXFiles(
       [XFile(backupFile.path)],
-      text: 'Backup Database Stok CV Artha Techno',
+      text: 'Backup Database Servis CV Artha Techno',
     );
     return backupFile;
   }

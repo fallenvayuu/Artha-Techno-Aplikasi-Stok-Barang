@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-/// Utilitas format Rupiah, tanggal Bahasa Indonesia, dan parsing angka.
+/// Utilitas format Rupiah, tanggal Bahasa Indonesia, nomor WA, dan parsing angka.
 class AppFormatters {
   AppFormatters._();
 
@@ -15,6 +15,7 @@ class AppFormatters {
   static final DateFormat _dateShort = DateFormat('dd MMM yyyy', 'id_ID');
   static final DateFormat _dateNumeric = DateFormat('dd/MM/yyyy', 'id_ID');
   static final DateFormat _dateTime = DateFormat('dd MMM yyyy, HH:mm', 'id_ID');
+  static final DateFormat _timeOnly = DateFormat('HH:mm', 'id_ID');
   static final DateFormat _fileStamp = DateFormat('yyyyMMdd_HHmmss');
 
   static String rupiah(num value) => _rupiah.format(value);
@@ -22,6 +23,7 @@ class AppFormatters {
   static String date(DateTime value) => _dateShort.format(value);
   static String dateNumeric(DateTime value) => _dateNumeric.format(value);
   static String dateTime(DateTime value) => _dateTime.format(value);
+  static String timeOnly(DateTime value) => _timeOnly.format(value);
   static String fileStamp([DateTime? value]) =>
       _fileStamp.format(value ?? DateTime.now());
 
@@ -32,18 +34,21 @@ class AppFormatters {
     return int.tryParse(digits) ?? 0;
   }
 
-  /// Memecah input teks multi-baris/koma/titik koma menjadi daftar nomor seri unik.
-  static List<String> parseSerialNumbers(String raw) {
-    final parts = raw.split(RegExp(r'[\n,;]+'));
-    final seen = <String>{};
-    final result = <String>[];
-    for (final part in parts) {
-      final cleaned = part.trim();
-      if (cleaned.isNotEmpty && seen.add(cleaned)) {
-        result.add(cleaned);
-      }
-    }
-    return result;
+  /// Normalisasi nomor telepon Indonesia menjadi format internasional `628...` untuk WhatsApp.
+  static String normalizeWhatsAppNumber(String raw) {
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return '';
+    if (digits.startsWith('62')) return digits;
+    if (digits.startsWith('0')) return '62${digits.substring(1)}';
+    if (digits.startsWith('8')) return '62$digits';
+    return digits;
+  }
+
+  /// Membuat kode servis pendek unik dan mudah dibaca customer.
+  static String generateServiceCode(DateTime now, String uuidSeed) {
+    final datePart = DateFormat('yyMMdd').format(now);
+    final suffix = uuidSeed.replaceAll('-', '').toUpperCase().substring(0, 4);
+    return 'SRV-$datePart-$suffix';
   }
 }
 

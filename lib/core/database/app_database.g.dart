@@ -339,11 +339,12 @@ class UsersCompanion extends UpdateCompanion<User> {
   }
 }
 
-class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
+class $ServiceOrdersTable extends ServiceOrders
+    with TableInfo<$ServiceOrdersTable, ServiceOrder> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $ItemsTable(this.attachedDatabase, [this._alias]);
+  $ServiceOrdersTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -353,148 +354,183 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
       requiredDuringInsert: false,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _barcodeMeta =
-      const VerificationMeta('barcode');
+  static const VerificationMeta _syncUuidMeta =
+      const VerificationMeta('syncUuid');
   @override
-  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
-      'barcode', aliasedName, false,
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+      'sync_uuid', aliasedName, false,
       additionalChecks:
-          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 100),
+          GeneratedColumn.checkTextLength(minTextLength: 4, maxTextLength: 80),
       type: DriftSqlType.string,
       requiredDuringInsert: true,
       defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  static const VerificationMeta _serviceCodeMeta =
+      const VerificationMeta('serviceCode');
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-      'name', aliasedName, false,
+  late final GeneratedColumn<String> serviceCode = GeneratedColumn<String>(
+      'service_code', aliasedName, false,
       additionalChecks:
-          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 150),
+          GeneratedColumn.checkTextLength(minTextLength: 3, maxTextLength: 40),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
+  static const VerificationMeta _customerNameMeta =
+      const VerificationMeta('customerName');
+  @override
+  late final GeneratedColumn<String> customerName = GeneratedColumn<String>(
+      'customer_name', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 120),
       type: DriftSqlType.string,
       requiredDuringInsert: true);
-  static const VerificationMeta _categoryMeta =
-      const VerificationMeta('category');
+  static const VerificationMeta _customerPhoneMeta =
+      const VerificationMeta('customerPhone');
   @override
-  late final GeneratedColumn<String> category = GeneratedColumn<String>(
-      'category', aliasedName, false,
+  late final GeneratedColumn<String> customerPhone = GeneratedColumn<String>(
+      'customer_phone', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _deviceTypeMeta =
+      const VerificationMeta('deviceType');
+  @override
+  late final GeneratedColumn<String> deviceType = GeneratedColumn<String>(
+      'device_type', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _brandMeta = const VerificationMeta('brand');
+  static const VerificationMeta _brandModelMeta =
+      const VerificationMeta('brandModel');
   @override
-  late final GeneratedColumn<String> brand = GeneratedColumn<String>(
-      'brand', aliasedName, false,
+  late final GeneratedColumn<String> brandModel = GeneratedColumn<String>(
+      'brand_model', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 160),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _serialNumberMeta =
+      const VerificationMeta('serialNumber');
+  @override
+  late final GeneratedColumn<String> serialNumber = GeneratedColumn<String>(
+      'serial_number', aliasedName, false,
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
-  static const VerificationMeta _modelTypeMeta =
-      const VerificationMeta('modelType');
+  static const VerificationMeta _accessoriesMeta =
+      const VerificationMeta('accessories');
   @override
-  late final GeneratedColumn<String> modelType = GeneratedColumn<String>(
-      'model_type', aliasedName, false,
+  late final GeneratedColumn<String> accessories = GeneratedColumn<String>(
+      'accessories', aliasedName, false,
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
-  static const VerificationMeta _specProcessorMeta =
-      const VerificationMeta('specProcessor');
+  static const VerificationMeta _physicalConditionMeta =
+      const VerificationMeta('physicalCondition');
   @override
-  late final GeneratedColumn<String> specProcessor = GeneratedColumn<String>(
-      'spec_processor', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _specRamMeta =
-      const VerificationMeta('specRam');
+  late final GeneratedColumn<String> physicalCondition =
+      GeneratedColumn<String>('physical_condition', aliasedName, false,
+          type: DriftSqlType.string,
+          requiredDuringInsert: false,
+          defaultValue: const Constant(''));
+  static const VerificationMeta _complaintMeta =
+      const VerificationMeta('complaint');
   @override
-  late final GeneratedColumn<String> specRam = GeneratedColumn<String>(
-      'spec_ram', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _specStorageMeta =
-      const VerificationMeta('specStorage');
-  @override
-  late final GeneratedColumn<String> specStorage = GeneratedColumn<String>(
-      'spec_storage', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _specOtherMeta =
-      const VerificationMeta('specOther');
-  @override
-  late final GeneratedColumn<String> specOther = GeneratedColumn<String>(
-      'spec_other', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _conditionMeta =
-      const VerificationMeta('condition');
-  @override
-  late final GeneratedColumn<String> condition = GeneratedColumn<String>(
-      'condition', aliasedName, false,
+  late final GeneratedColumn<String> complaint = GeneratedColumn<String>(
+      'complaint', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _entryDateMeta =
-      const VerificationMeta('entryDate');
+  static const VerificationMeta _diagnosisMeta =
+      const VerificationMeta('diagnosis');
   @override
-  late final GeneratedColumn<DateTime> entryDate = GeneratedColumn<DateTime>(
-      'entry_date', aliasedName, false,
-      type: DriftSqlType.dateTime, requiredDuringInsert: true);
-  static const VerificationMeta _expiryDateMeta =
-      const VerificationMeta('expiryDate');
-  @override
-  late final GeneratedColumn<DateTime> expiryDate = GeneratedColumn<DateTime>(
-      'expiry_date', aliasedName, true,
-      type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  static const VerificationMeta _purchasePriceMeta =
-      const VerificationMeta('purchasePrice');
-  @override
-  late final GeneratedColumn<int> purchasePrice = GeneratedColumn<int>(
-      'purchase_price', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
-  static const VerificationMeta _salePriceMeta =
-      const VerificationMeta('salePrice');
-  @override
-  late final GeneratedColumn<int> salePrice = GeneratedColumn<int>(
-      'sale_price', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
-  static const VerificationMeta _stockMeta = const VerificationMeta('stock');
-  @override
-  late final GeneratedColumn<int> stock = GeneratedColumn<int>(
-      'stock', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
-  static const VerificationMeta _minStockMeta =
-      const VerificationMeta('minStock');
-  @override
-  late final GeneratedColumn<int> minStock = GeneratedColumn<int>(
-      'min_stock', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(1));
-  static const VerificationMeta _supplierMeta =
-      const VerificationMeta('supplier');
-  @override
-  late final GeneratedColumn<String> supplier = GeneratedColumn<String>(
-      'supplier', aliasedName, false,
+  late final GeneratedColumn<String> diagnosis = GeneratedColumn<String>(
+      'diagnosis', aliasedName, false,
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
-  static const VerificationMeta _rackLocationMeta =
-      const VerificationMeta('rackLocation');
+  static const VerificationMeta _repairActionMeta =
+      const VerificationMeta('repairAction');
   @override
-  late final GeneratedColumn<String> rackLocation = GeneratedColumn<String>(
-      'rack_location', aliasedName, false,
+  late final GeneratedColumn<String> repairAction = GeneratedColumn<String>(
+      'repair_action', aliasedName, false,
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
-  static const VerificationMeta _photoPathMeta =
-      const VerificationMeta('photoPath');
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
-  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
-      'photo_path', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('diterima'));
+  static const VerificationMeta _cancelReasonMeta =
+      const VerificationMeta('cancelReason');
+  @override
+  late final GeneratedColumn<String> cancelReason = GeneratedColumn<String>(
+      'cancel_reason', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _cancelNoteMeta =
+      const VerificationMeta('cancelNote');
+  @override
+  late final GeneratedColumn<String> cancelNote = GeneratedColumn<String>(
+      'cancel_note', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _estimatedCostMeta =
+      const VerificationMeta('estimatedCost');
+  @override
+  late final GeneratedColumn<int> estimatedCost = GeneratedColumn<int>(
+      'estimated_cost', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _finalCostMeta =
+      const VerificationMeta('finalCost');
+  @override
+  late final GeneratedColumn<int> finalCost = GeneratedColumn<int>(
+      'final_cost', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _internalCostMeta =
+      const VerificationMeta('internalCost');
+  @override
+  late final GeneratedColumn<int> internalCost = GeneratedColumn<int>(
+      'internal_cost', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _paymentMethodMeta =
+      const VerificationMeta('paymentMethod');
+  @override
+  late final GeneratedColumn<String> paymentMethod = GeneratedColumn<String>(
+      'payment_method', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _technicianNameMeta =
+      const VerificationMeta('technicianName');
+  @override
+  late final GeneratedColumn<String> technicianName = GeneratedColumn<String>(
+      'technician_name', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _receivedByNameMeta =
+      const VerificationMeta('receivedByName');
+  @override
+  late final GeneratedColumn<String> receivedByName = GeneratedColumn<String>(
+      'received_by_name', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _pickedUpByMeta =
+      const VerificationMeta('pickedUpBy');
+  @override
+  late final GeneratedColumn<String> pickedUpBy = GeneratedColumn<String>(
+      'picked_up_by', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
@@ -502,6 +538,66 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
+  static const VerificationMeta _receivedAtMeta =
+      const VerificationMeta('receivedAt');
+  @override
+  late final GeneratedColumn<DateTime> receivedAt = GeneratedColumn<DateTime>(
+      'received_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _checkStartedAtMeta =
+      const VerificationMeta('checkStartedAt');
+  @override
+  late final GeneratedColumn<DateTime> checkStartedAt =
+      GeneratedColumn<DateTime>('check_started_at', aliasedName, true,
+          type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _checkAlarmAtMeta =
+      const VerificationMeta('checkAlarmAt');
+  @override
+  late final GeneratedColumn<DateTime> checkAlarmAt = GeneratedColumn<DateTime>(
+      'check_alarm_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _checkFollowupAtMeta =
+      const VerificationMeta('checkFollowupAt');
+  @override
+  late final GeneratedColumn<DateTime> checkFollowupAt =
+      GeneratedColumn<DateTime>('check_followup_at', aliasedName, true,
+          type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _workStartedAtMeta =
+      const VerificationMeta('workStartedAt');
+  @override
+  late final GeneratedColumn<DateTime> workStartedAt =
+      GeneratedColumn<DateTime>('work_started_at', aliasedName, true,
+          type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _workDeadlineAtMeta =
+      const VerificationMeta('workDeadlineAt');
+  @override
+  late final GeneratedColumn<DateTime> workDeadlineAt =
+      GeneratedColumn<DateTime>('work_deadline_at', aliasedName, true,
+          type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _completedAtMeta =
+      const VerificationMeta('completedAt');
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+      'completed_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _pickupDeadlineAtMeta =
+      const VerificationMeta('pickupDeadlineAt');
+  @override
+  late final GeneratedColumn<DateTime> pickupDeadlineAt =
+      GeneratedColumn<DateTime>('pickup_deadline_at', aliasedName, true,
+          type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _pickedUpAtMeta =
+      const VerificationMeta('pickedUpAt');
+  @override
+  late final GeneratedColumn<DateTime> pickedUpAt = GeneratedColumn<DateTime>(
+      'picked_up_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _cancelledAtMeta =
+      const VerificationMeta('cancelledAt');
+  @override
+  late final GeneratedColumn<DateTime> cancelledAt = GeneratedColumn<DateTime>(
+      'cancelled_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -521,26 +617,39 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
   @override
   List<GeneratedColumn> get $columns => [
         id,
-        barcode,
-        name,
-        category,
-        brand,
-        modelType,
-        specProcessor,
-        specRam,
-        specStorage,
-        specOther,
-        condition,
-        entryDate,
-        expiryDate,
-        purchasePrice,
-        salePrice,
-        stock,
-        minStock,
-        supplier,
-        rackLocation,
-        photoPath,
+        syncUuid,
+        serviceCode,
+        customerName,
+        customerPhone,
+        deviceType,
+        brandModel,
+        serialNumber,
+        accessories,
+        physicalCondition,
+        complaint,
+        diagnosis,
+        repairAction,
+        status,
+        cancelReason,
+        cancelNote,
+        estimatedCost,
+        finalCost,
+        internalCost,
+        paymentMethod,
+        technicianName,
+        receivedByName,
+        pickedUpBy,
         notes,
+        receivedAt,
+        checkStartedAt,
+        checkAlarmAt,
+        checkFollowupAt,
+        workStartedAt,
+        workDeadlineAt,
+        completedAt,
+        pickupDeadlineAt,
+        pickedUpAt,
+        cancelledAt,
         createdAt,
         updatedAt
       ];
@@ -548,114 +657,214 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'items';
+  static const String $name = 'service_orders';
   @override
-  VerificationContext validateIntegrity(Insertable<Item> instance,
+  VerificationContext validateIntegrity(Insertable<ServiceOrder> instance,
       {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
-    if (data.containsKey('barcode')) {
-      context.handle(_barcodeMeta,
-          barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta));
+    if (data.containsKey('sync_uuid')) {
+      context.handle(_syncUuidMeta,
+          syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta));
     } else if (isInserting) {
-      context.missing(_barcodeMeta);
+      context.missing(_syncUuidMeta);
     }
-    if (data.containsKey('name')) {
+    if (data.containsKey('service_code')) {
       context.handle(
-          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+          _serviceCodeMeta,
+          serviceCode.isAcceptableOrUnknown(
+              data['service_code']!, _serviceCodeMeta));
     } else if (isInserting) {
-      context.missing(_nameMeta);
+      context.missing(_serviceCodeMeta);
     }
-    if (data.containsKey('category')) {
-      context.handle(_categoryMeta,
-          category.isAcceptableOrUnknown(data['category']!, _categoryMeta));
+    if (data.containsKey('customer_name')) {
+      context.handle(
+          _customerNameMeta,
+          customerName.isAcceptableOrUnknown(
+              data['customer_name']!, _customerNameMeta));
     } else if (isInserting) {
-      context.missing(_categoryMeta);
+      context.missing(_customerNameMeta);
     }
-    if (data.containsKey('brand')) {
+    if (data.containsKey('customer_phone')) {
       context.handle(
-          _brandMeta, brand.isAcceptableOrUnknown(data['brand']!, _brandMeta));
+          _customerPhoneMeta,
+          customerPhone.isAcceptableOrUnknown(
+              data['customer_phone']!, _customerPhoneMeta));
     }
-    if (data.containsKey('model_type')) {
-      context.handle(_modelTypeMeta,
-          modelType.isAcceptableOrUnknown(data['model_type']!, _modelTypeMeta));
-    }
-    if (data.containsKey('spec_processor')) {
+    if (data.containsKey('device_type')) {
       context.handle(
-          _specProcessorMeta,
-          specProcessor.isAcceptableOrUnknown(
-              data['spec_processor']!, _specProcessorMeta));
-    }
-    if (data.containsKey('spec_ram')) {
-      context.handle(_specRamMeta,
-          specRam.isAcceptableOrUnknown(data['spec_ram']!, _specRamMeta));
-    }
-    if (data.containsKey('spec_storage')) {
-      context.handle(
-          _specStorageMeta,
-          specStorage.isAcceptableOrUnknown(
-              data['spec_storage']!, _specStorageMeta));
-    }
-    if (data.containsKey('spec_other')) {
-      context.handle(_specOtherMeta,
-          specOther.isAcceptableOrUnknown(data['spec_other']!, _specOtherMeta));
-    }
-    if (data.containsKey('condition')) {
-      context.handle(_conditionMeta,
-          condition.isAcceptableOrUnknown(data['condition']!, _conditionMeta));
+          _deviceTypeMeta,
+          deviceType.isAcceptableOrUnknown(
+              data['device_type']!, _deviceTypeMeta));
     } else if (isInserting) {
-      context.missing(_conditionMeta);
+      context.missing(_deviceTypeMeta);
     }
-    if (data.containsKey('entry_date')) {
-      context.handle(_entryDateMeta,
-          entryDate.isAcceptableOrUnknown(data['entry_date']!, _entryDateMeta));
+    if (data.containsKey('brand_model')) {
+      context.handle(
+          _brandModelMeta,
+          brandModel.isAcceptableOrUnknown(
+              data['brand_model']!, _brandModelMeta));
     } else if (isInserting) {
-      context.missing(_entryDateMeta);
+      context.missing(_brandModelMeta);
     }
-    if (data.containsKey('expiry_date')) {
+    if (data.containsKey('serial_number')) {
       context.handle(
-          _expiryDateMeta,
-          expiryDate.isAcceptableOrUnknown(
-              data['expiry_date']!, _expiryDateMeta));
+          _serialNumberMeta,
+          serialNumber.isAcceptableOrUnknown(
+              data['serial_number']!, _serialNumberMeta));
     }
-    if (data.containsKey('purchase_price')) {
+    if (data.containsKey('accessories')) {
       context.handle(
-          _purchasePriceMeta,
-          purchasePrice.isAcceptableOrUnknown(
-              data['purchase_price']!, _purchasePriceMeta));
+          _accessoriesMeta,
+          accessories.isAcceptableOrUnknown(
+              data['accessories']!, _accessoriesMeta));
     }
-    if (data.containsKey('sale_price')) {
-      context.handle(_salePriceMeta,
-          salePrice.isAcceptableOrUnknown(data['sale_price']!, _salePriceMeta));
-    }
-    if (data.containsKey('stock')) {
+    if (data.containsKey('physical_condition')) {
       context.handle(
-          _stockMeta, stock.isAcceptableOrUnknown(data['stock']!, _stockMeta));
+          _physicalConditionMeta,
+          physicalCondition.isAcceptableOrUnknown(
+              data['physical_condition']!, _physicalConditionMeta));
     }
-    if (data.containsKey('min_stock')) {
-      context.handle(_minStockMeta,
-          minStock.isAcceptableOrUnknown(data['min_stock']!, _minStockMeta));
+    if (data.containsKey('complaint')) {
+      context.handle(_complaintMeta,
+          complaint.isAcceptableOrUnknown(data['complaint']!, _complaintMeta));
+    } else if (isInserting) {
+      context.missing(_complaintMeta);
     }
-    if (data.containsKey('supplier')) {
-      context.handle(_supplierMeta,
-          supplier.isAcceptableOrUnknown(data['supplier']!, _supplierMeta));
+    if (data.containsKey('diagnosis')) {
+      context.handle(_diagnosisMeta,
+          diagnosis.isAcceptableOrUnknown(data['diagnosis']!, _diagnosisMeta));
     }
-    if (data.containsKey('rack_location')) {
+    if (data.containsKey('repair_action')) {
       context.handle(
-          _rackLocationMeta,
-          rackLocation.isAcceptableOrUnknown(
-              data['rack_location']!, _rackLocationMeta));
+          _repairActionMeta,
+          repairAction.isAcceptableOrUnknown(
+              data['repair_action']!, _repairActionMeta));
     }
-    if (data.containsKey('photo_path')) {
-      context.handle(_photoPathMeta,
-          photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta));
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    }
+    if (data.containsKey('cancel_reason')) {
+      context.handle(
+          _cancelReasonMeta,
+          cancelReason.isAcceptableOrUnknown(
+              data['cancel_reason']!, _cancelReasonMeta));
+    }
+    if (data.containsKey('cancel_note')) {
+      context.handle(
+          _cancelNoteMeta,
+          cancelNote.isAcceptableOrUnknown(
+              data['cancel_note']!, _cancelNoteMeta));
+    }
+    if (data.containsKey('estimated_cost')) {
+      context.handle(
+          _estimatedCostMeta,
+          estimatedCost.isAcceptableOrUnknown(
+              data['estimated_cost']!, _estimatedCostMeta));
+    }
+    if (data.containsKey('final_cost')) {
+      context.handle(_finalCostMeta,
+          finalCost.isAcceptableOrUnknown(data['final_cost']!, _finalCostMeta));
+    }
+    if (data.containsKey('internal_cost')) {
+      context.handle(
+          _internalCostMeta,
+          internalCost.isAcceptableOrUnknown(
+              data['internal_cost']!, _internalCostMeta));
+    }
+    if (data.containsKey('payment_method')) {
+      context.handle(
+          _paymentMethodMeta,
+          paymentMethod.isAcceptableOrUnknown(
+              data['payment_method']!, _paymentMethodMeta));
+    }
+    if (data.containsKey('technician_name')) {
+      context.handle(
+          _technicianNameMeta,
+          technicianName.isAcceptableOrUnknown(
+              data['technician_name']!, _technicianNameMeta));
+    }
+    if (data.containsKey('received_by_name')) {
+      context.handle(
+          _receivedByNameMeta,
+          receivedByName.isAcceptableOrUnknown(
+              data['received_by_name']!, _receivedByNameMeta));
+    }
+    if (data.containsKey('picked_up_by')) {
+      context.handle(
+          _pickedUpByMeta,
+          pickedUpBy.isAcceptableOrUnknown(
+              data['picked_up_by']!, _pickedUpByMeta));
     }
     if (data.containsKey('notes')) {
       context.handle(
           _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('received_at')) {
+      context.handle(
+          _receivedAtMeta,
+          receivedAt.isAcceptableOrUnknown(
+              data['received_at']!, _receivedAtMeta));
+    } else if (isInserting) {
+      context.missing(_receivedAtMeta);
+    }
+    if (data.containsKey('check_started_at')) {
+      context.handle(
+          _checkStartedAtMeta,
+          checkStartedAt.isAcceptableOrUnknown(
+              data['check_started_at']!, _checkStartedAtMeta));
+    }
+    if (data.containsKey('check_alarm_at')) {
+      context.handle(
+          _checkAlarmAtMeta,
+          checkAlarmAt.isAcceptableOrUnknown(
+              data['check_alarm_at']!, _checkAlarmAtMeta));
+    }
+    if (data.containsKey('check_followup_at')) {
+      context.handle(
+          _checkFollowupAtMeta,
+          checkFollowupAt.isAcceptableOrUnknown(
+              data['check_followup_at']!, _checkFollowupAtMeta));
+    }
+    if (data.containsKey('work_started_at')) {
+      context.handle(
+          _workStartedAtMeta,
+          workStartedAt.isAcceptableOrUnknown(
+              data['work_started_at']!, _workStartedAtMeta));
+    }
+    if (data.containsKey('work_deadline_at')) {
+      context.handle(
+          _workDeadlineAtMeta,
+          workDeadlineAt.isAcceptableOrUnknown(
+              data['work_deadline_at']!, _workDeadlineAtMeta));
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+          _completedAtMeta,
+          completedAt.isAcceptableOrUnknown(
+              data['completed_at']!, _completedAtMeta));
+    }
+    if (data.containsKey('pickup_deadline_at')) {
+      context.handle(
+          _pickupDeadlineAtMeta,
+          pickupDeadlineAt.isAcceptableOrUnknown(
+              data['pickup_deadline_at']!, _pickupDeadlineAtMeta));
+    }
+    if (data.containsKey('picked_up_at')) {
+      context.handle(
+          _pickedUpAtMeta,
+          pickedUpAt.isAcceptableOrUnknown(
+              data['picked_up_at']!, _pickedUpAtMeta));
+    }
+    if (data.containsKey('cancelled_at')) {
+      context.handle(
+          _cancelledAtMeta,
+          cancelledAt.isAcceptableOrUnknown(
+              data['cancelled_at']!, _cancelledAtMeta));
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -671,51 +880,77 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Item map(Map<String, dynamic> data, {String? tablePrefix}) {
+  ServiceOrder map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Item(
+    return ServiceOrder(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      barcode: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}barcode'])!,
-      name: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
-      category: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}category'])!,
-      brand: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}brand'])!,
-      modelType: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}model_type'])!,
-      specProcessor: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}spec_processor'])!,
-      specRam: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}spec_ram'])!,
-      specStorage: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}spec_storage'])!,
-      specOther: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}spec_other'])!,
-      condition: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}condition'])!,
-      entryDate: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}entry_date'])!,
-      expiryDate: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}expiry_date']),
-      purchasePrice: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}purchase_price'])!,
-      salePrice: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}sale_price'])!,
-      stock: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}stock'])!,
-      minStock: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}min_stock'])!,
-      supplier: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}supplier'])!,
-      rackLocation: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}rack_location'])!,
-      photoPath: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}photo_path']),
+      syncUuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}sync_uuid'])!,
+      serviceCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}service_code'])!,
+      customerName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}customer_name'])!,
+      customerPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}customer_phone'])!,
+      deviceType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}device_type'])!,
+      brandModel: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}brand_model'])!,
+      serialNumber: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}serial_number'])!,
+      accessories: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}accessories'])!,
+      physicalCondition: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}physical_condition'])!,
+      complaint: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}complaint'])!,
+      diagnosis: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}diagnosis'])!,
+      repairAction: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}repair_action'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      cancelReason: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cancel_reason'])!,
+      cancelNote: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cancel_note'])!,
+      estimatedCost: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}estimated_cost'])!,
+      finalCost: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}final_cost'])!,
+      internalCost: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}internal_cost'])!,
+      paymentMethod: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}payment_method'])!,
+      technicianName: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}technician_name'])!,
+      receivedByName: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}received_by_name'])!,
+      pickedUpBy: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}picked_up_by'])!,
       notes: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+      receivedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}received_at'])!,
+      checkStartedAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}check_started_at']),
+      checkAlarmAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}check_alarm_at']),
+      checkFollowupAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}check_followup_at']),
+      workStartedAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}work_started_at']),
+      workDeadlineAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}work_deadline_at']),
+      completedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}completed_at']),
+      pickupDeadlineAt: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}pickup_deadline_at']),
+      pickedUpAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}picked_up_at']),
+      cancelledAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}cancelled_at']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -724,149 +959,243 @@ class $ItemsTable extends Items with TableInfo<$ItemsTable, Item> {
   }
 
   @override
-  $ItemsTable createAlias(String alias) {
-    return $ItemsTable(attachedDatabase, alias);
+  $ServiceOrdersTable createAlias(String alias) {
+    return $ServiceOrdersTable(attachedDatabase, alias);
   }
 }
 
-class Item extends DataClass implements Insertable<Item> {
+class ServiceOrder extends DataClass implements Insertable<ServiceOrder> {
   final int id;
-  final String barcode;
-  final String name;
-  final String category;
-  final String brand;
-  final String modelType;
-  final String specProcessor;
-  final String specRam;
-  final String specStorage;
-  final String specOther;
-  final String condition;
-  final DateTime entryDate;
-  final DateTime? expiryDate;
-  final int purchasePrice;
-  final int salePrice;
-  final int stock;
-  final int minStock;
-  final String supplier;
-  final String rackLocation;
-  final String? photoPath;
+  final String syncUuid;
+  final String serviceCode;
+  final String customerName;
+  final String customerPhone;
+  final String deviceType;
+  final String brandModel;
+  final String serialNumber;
+  final String accessories;
+  final String physicalCondition;
+  final String complaint;
+  final String diagnosis;
+  final String repairAction;
+  final String status;
+  final String cancelReason;
+  final String cancelNote;
+  final int estimatedCost;
+  final int finalCost;
+  final int internalCost;
+  final String paymentMethod;
+  final String technicianName;
+  final String receivedByName;
+  final String pickedUpBy;
   final String notes;
+  final DateTime receivedAt;
+  final DateTime? checkStartedAt;
+  final DateTime? checkAlarmAt;
+  final DateTime? checkFollowupAt;
+  final DateTime? workStartedAt;
+  final DateTime? workDeadlineAt;
+  final DateTime? completedAt;
+  final DateTime? pickupDeadlineAt;
+  final DateTime? pickedUpAt;
+  final DateTime? cancelledAt;
   final DateTime createdAt;
   final DateTime updatedAt;
-  const Item(
+  const ServiceOrder(
       {required this.id,
-      required this.barcode,
-      required this.name,
-      required this.category,
-      required this.brand,
-      required this.modelType,
-      required this.specProcessor,
-      required this.specRam,
-      required this.specStorage,
-      required this.specOther,
-      required this.condition,
-      required this.entryDate,
-      this.expiryDate,
-      required this.purchasePrice,
-      required this.salePrice,
-      required this.stock,
-      required this.minStock,
-      required this.supplier,
-      required this.rackLocation,
-      this.photoPath,
+      required this.syncUuid,
+      required this.serviceCode,
+      required this.customerName,
+      required this.customerPhone,
+      required this.deviceType,
+      required this.brandModel,
+      required this.serialNumber,
+      required this.accessories,
+      required this.physicalCondition,
+      required this.complaint,
+      required this.diagnosis,
+      required this.repairAction,
+      required this.status,
+      required this.cancelReason,
+      required this.cancelNote,
+      required this.estimatedCost,
+      required this.finalCost,
+      required this.internalCost,
+      required this.paymentMethod,
+      required this.technicianName,
+      required this.receivedByName,
+      required this.pickedUpBy,
       required this.notes,
+      required this.receivedAt,
+      this.checkStartedAt,
+      this.checkAlarmAt,
+      this.checkFollowupAt,
+      this.workStartedAt,
+      this.workDeadlineAt,
+      this.completedAt,
+      this.pickupDeadlineAt,
+      this.pickedUpAt,
+      this.cancelledAt,
       required this.createdAt,
       required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['barcode'] = Variable<String>(barcode);
-    map['name'] = Variable<String>(name);
-    map['category'] = Variable<String>(category);
-    map['brand'] = Variable<String>(brand);
-    map['model_type'] = Variable<String>(modelType);
-    map['spec_processor'] = Variable<String>(specProcessor);
-    map['spec_ram'] = Variable<String>(specRam);
-    map['spec_storage'] = Variable<String>(specStorage);
-    map['spec_other'] = Variable<String>(specOther);
-    map['condition'] = Variable<String>(condition);
-    map['entry_date'] = Variable<DateTime>(entryDate);
-    if (!nullToAbsent || expiryDate != null) {
-      map['expiry_date'] = Variable<DateTime>(expiryDate);
-    }
-    map['purchase_price'] = Variable<int>(purchasePrice);
-    map['sale_price'] = Variable<int>(salePrice);
-    map['stock'] = Variable<int>(stock);
-    map['min_stock'] = Variable<int>(minStock);
-    map['supplier'] = Variable<String>(supplier);
-    map['rack_location'] = Variable<String>(rackLocation);
-    if (!nullToAbsent || photoPath != null) {
-      map['photo_path'] = Variable<String>(photoPath);
-    }
+    map['sync_uuid'] = Variable<String>(syncUuid);
+    map['service_code'] = Variable<String>(serviceCode);
+    map['customer_name'] = Variable<String>(customerName);
+    map['customer_phone'] = Variable<String>(customerPhone);
+    map['device_type'] = Variable<String>(deviceType);
+    map['brand_model'] = Variable<String>(brandModel);
+    map['serial_number'] = Variable<String>(serialNumber);
+    map['accessories'] = Variable<String>(accessories);
+    map['physical_condition'] = Variable<String>(physicalCondition);
+    map['complaint'] = Variable<String>(complaint);
+    map['diagnosis'] = Variable<String>(diagnosis);
+    map['repair_action'] = Variable<String>(repairAction);
+    map['status'] = Variable<String>(status);
+    map['cancel_reason'] = Variable<String>(cancelReason);
+    map['cancel_note'] = Variable<String>(cancelNote);
+    map['estimated_cost'] = Variable<int>(estimatedCost);
+    map['final_cost'] = Variable<int>(finalCost);
+    map['internal_cost'] = Variable<int>(internalCost);
+    map['payment_method'] = Variable<String>(paymentMethod);
+    map['technician_name'] = Variable<String>(technicianName);
+    map['received_by_name'] = Variable<String>(receivedByName);
+    map['picked_up_by'] = Variable<String>(pickedUpBy);
     map['notes'] = Variable<String>(notes);
+    map['received_at'] = Variable<DateTime>(receivedAt);
+    if (!nullToAbsent || checkStartedAt != null) {
+      map['check_started_at'] = Variable<DateTime>(checkStartedAt);
+    }
+    if (!nullToAbsent || checkAlarmAt != null) {
+      map['check_alarm_at'] = Variable<DateTime>(checkAlarmAt);
+    }
+    if (!nullToAbsent || checkFollowupAt != null) {
+      map['check_followup_at'] = Variable<DateTime>(checkFollowupAt);
+    }
+    if (!nullToAbsent || workStartedAt != null) {
+      map['work_started_at'] = Variable<DateTime>(workStartedAt);
+    }
+    if (!nullToAbsent || workDeadlineAt != null) {
+      map['work_deadline_at'] = Variable<DateTime>(workDeadlineAt);
+    }
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<DateTime>(completedAt);
+    }
+    if (!nullToAbsent || pickupDeadlineAt != null) {
+      map['pickup_deadline_at'] = Variable<DateTime>(pickupDeadlineAt);
+    }
+    if (!nullToAbsent || pickedUpAt != null) {
+      map['picked_up_at'] = Variable<DateTime>(pickedUpAt);
+    }
+    if (!nullToAbsent || cancelledAt != null) {
+      map['cancelled_at'] = Variable<DateTime>(cancelledAt);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
-  ItemsCompanion toCompanion(bool nullToAbsent) {
-    return ItemsCompanion(
+  ServiceOrdersCompanion toCompanion(bool nullToAbsent) {
+    return ServiceOrdersCompanion(
       id: Value(id),
-      barcode: Value(barcode),
-      name: Value(name),
-      category: Value(category),
-      brand: Value(brand),
-      modelType: Value(modelType),
-      specProcessor: Value(specProcessor),
-      specRam: Value(specRam),
-      specStorage: Value(specStorage),
-      specOther: Value(specOther),
-      condition: Value(condition),
-      entryDate: Value(entryDate),
-      expiryDate: expiryDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(expiryDate),
-      purchasePrice: Value(purchasePrice),
-      salePrice: Value(salePrice),
-      stock: Value(stock),
-      minStock: Value(minStock),
-      supplier: Value(supplier),
-      rackLocation: Value(rackLocation),
-      photoPath: photoPath == null && nullToAbsent
-          ? const Value.absent()
-          : Value(photoPath),
+      syncUuid: Value(syncUuid),
+      serviceCode: Value(serviceCode),
+      customerName: Value(customerName),
+      customerPhone: Value(customerPhone),
+      deviceType: Value(deviceType),
+      brandModel: Value(brandModel),
+      serialNumber: Value(serialNumber),
+      accessories: Value(accessories),
+      physicalCondition: Value(physicalCondition),
+      complaint: Value(complaint),
+      diagnosis: Value(diagnosis),
+      repairAction: Value(repairAction),
+      status: Value(status),
+      cancelReason: Value(cancelReason),
+      cancelNote: Value(cancelNote),
+      estimatedCost: Value(estimatedCost),
+      finalCost: Value(finalCost),
+      internalCost: Value(internalCost),
+      paymentMethod: Value(paymentMethod),
+      technicianName: Value(technicianName),
+      receivedByName: Value(receivedByName),
+      pickedUpBy: Value(pickedUpBy),
       notes: Value(notes),
+      receivedAt: Value(receivedAt),
+      checkStartedAt: checkStartedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkStartedAt),
+      checkAlarmAt: checkAlarmAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkAlarmAt),
+      checkFollowupAt: checkFollowupAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkFollowupAt),
+      workStartedAt: workStartedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(workStartedAt),
+      workDeadlineAt: workDeadlineAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(workDeadlineAt),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
+      pickupDeadlineAt: pickupDeadlineAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pickupDeadlineAt),
+      pickedUpAt: pickedUpAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pickedUpAt),
+      cancelledAt: cancelledAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cancelledAt),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
   }
 
-  factory Item.fromJson(Map<String, dynamic> json,
+  factory ServiceOrder.fromJson(Map<String, dynamic> json,
       {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Item(
+    return ServiceOrder(
       id: serializer.fromJson<int>(json['id']),
-      barcode: serializer.fromJson<String>(json['barcode']),
-      name: serializer.fromJson<String>(json['name']),
-      category: serializer.fromJson<String>(json['category']),
-      brand: serializer.fromJson<String>(json['brand']),
-      modelType: serializer.fromJson<String>(json['modelType']),
-      specProcessor: serializer.fromJson<String>(json['specProcessor']),
-      specRam: serializer.fromJson<String>(json['specRam']),
-      specStorage: serializer.fromJson<String>(json['specStorage']),
-      specOther: serializer.fromJson<String>(json['specOther']),
-      condition: serializer.fromJson<String>(json['condition']),
-      entryDate: serializer.fromJson<DateTime>(json['entryDate']),
-      expiryDate: serializer.fromJson<DateTime?>(json['expiryDate']),
-      purchasePrice: serializer.fromJson<int>(json['purchasePrice']),
-      salePrice: serializer.fromJson<int>(json['salePrice']),
-      stock: serializer.fromJson<int>(json['stock']),
-      minStock: serializer.fromJson<int>(json['minStock']),
-      supplier: serializer.fromJson<String>(json['supplier']),
-      rackLocation: serializer.fromJson<String>(json['rackLocation']),
-      photoPath: serializer.fromJson<String?>(json['photoPath']),
+      syncUuid: serializer.fromJson<String>(json['syncUuid']),
+      serviceCode: serializer.fromJson<String>(json['serviceCode']),
+      customerName: serializer.fromJson<String>(json['customerName']),
+      customerPhone: serializer.fromJson<String>(json['customerPhone']),
+      deviceType: serializer.fromJson<String>(json['deviceType']),
+      brandModel: serializer.fromJson<String>(json['brandModel']),
+      serialNumber: serializer.fromJson<String>(json['serialNumber']),
+      accessories: serializer.fromJson<String>(json['accessories']),
+      physicalCondition: serializer.fromJson<String>(json['physicalCondition']),
+      complaint: serializer.fromJson<String>(json['complaint']),
+      diagnosis: serializer.fromJson<String>(json['diagnosis']),
+      repairAction: serializer.fromJson<String>(json['repairAction']),
+      status: serializer.fromJson<String>(json['status']),
+      cancelReason: serializer.fromJson<String>(json['cancelReason']),
+      cancelNote: serializer.fromJson<String>(json['cancelNote']),
+      estimatedCost: serializer.fromJson<int>(json['estimatedCost']),
+      finalCost: serializer.fromJson<int>(json['finalCost']),
+      internalCost: serializer.fromJson<int>(json['internalCost']),
+      paymentMethod: serializer.fromJson<String>(json['paymentMethod']),
+      technicianName: serializer.fromJson<String>(json['technicianName']),
+      receivedByName: serializer.fromJson<String>(json['receivedByName']),
+      pickedUpBy: serializer.fromJson<String>(json['pickedUpBy']),
       notes: serializer.fromJson<String>(json['notes']),
+      receivedAt: serializer.fromJson<DateTime>(json['receivedAt']),
+      checkStartedAt: serializer.fromJson<DateTime?>(json['checkStartedAt']),
+      checkAlarmAt: serializer.fromJson<DateTime?>(json['checkAlarmAt']),
+      checkFollowupAt: serializer.fromJson<DateTime?>(json['checkFollowupAt']),
+      workStartedAt: serializer.fromJson<DateTime?>(json['workStartedAt']),
+      workDeadlineAt: serializer.fromJson<DateTime?>(json['workDeadlineAt']),
+      completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
+      pickupDeadlineAt:
+          serializer.fromJson<DateTime?>(json['pickupDeadlineAt']),
+      pickedUpAt: serializer.fromJson<DateTime?>(json['pickedUpAt']),
+      cancelledAt: serializer.fromJson<DateTime?>(json['cancelledAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -876,111 +1205,207 @@ class Item extends DataClass implements Insertable<Item> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'barcode': serializer.toJson<String>(barcode),
-      'name': serializer.toJson<String>(name),
-      'category': serializer.toJson<String>(category),
-      'brand': serializer.toJson<String>(brand),
-      'modelType': serializer.toJson<String>(modelType),
-      'specProcessor': serializer.toJson<String>(specProcessor),
-      'specRam': serializer.toJson<String>(specRam),
-      'specStorage': serializer.toJson<String>(specStorage),
-      'specOther': serializer.toJson<String>(specOther),
-      'condition': serializer.toJson<String>(condition),
-      'entryDate': serializer.toJson<DateTime>(entryDate),
-      'expiryDate': serializer.toJson<DateTime?>(expiryDate),
-      'purchasePrice': serializer.toJson<int>(purchasePrice),
-      'salePrice': serializer.toJson<int>(salePrice),
-      'stock': serializer.toJson<int>(stock),
-      'minStock': serializer.toJson<int>(minStock),
-      'supplier': serializer.toJson<String>(supplier),
-      'rackLocation': serializer.toJson<String>(rackLocation),
-      'photoPath': serializer.toJson<String?>(photoPath),
+      'syncUuid': serializer.toJson<String>(syncUuid),
+      'serviceCode': serializer.toJson<String>(serviceCode),
+      'customerName': serializer.toJson<String>(customerName),
+      'customerPhone': serializer.toJson<String>(customerPhone),
+      'deviceType': serializer.toJson<String>(deviceType),
+      'brandModel': serializer.toJson<String>(brandModel),
+      'serialNumber': serializer.toJson<String>(serialNumber),
+      'accessories': serializer.toJson<String>(accessories),
+      'physicalCondition': serializer.toJson<String>(physicalCondition),
+      'complaint': serializer.toJson<String>(complaint),
+      'diagnosis': serializer.toJson<String>(diagnosis),
+      'repairAction': serializer.toJson<String>(repairAction),
+      'status': serializer.toJson<String>(status),
+      'cancelReason': serializer.toJson<String>(cancelReason),
+      'cancelNote': serializer.toJson<String>(cancelNote),
+      'estimatedCost': serializer.toJson<int>(estimatedCost),
+      'finalCost': serializer.toJson<int>(finalCost),
+      'internalCost': serializer.toJson<int>(internalCost),
+      'paymentMethod': serializer.toJson<String>(paymentMethod),
+      'technicianName': serializer.toJson<String>(technicianName),
+      'receivedByName': serializer.toJson<String>(receivedByName),
+      'pickedUpBy': serializer.toJson<String>(pickedUpBy),
       'notes': serializer.toJson<String>(notes),
+      'receivedAt': serializer.toJson<DateTime>(receivedAt),
+      'checkStartedAt': serializer.toJson<DateTime?>(checkStartedAt),
+      'checkAlarmAt': serializer.toJson<DateTime?>(checkAlarmAt),
+      'checkFollowupAt': serializer.toJson<DateTime?>(checkFollowupAt),
+      'workStartedAt': serializer.toJson<DateTime?>(workStartedAt),
+      'workDeadlineAt': serializer.toJson<DateTime?>(workDeadlineAt),
+      'completedAt': serializer.toJson<DateTime?>(completedAt),
+      'pickupDeadlineAt': serializer.toJson<DateTime?>(pickupDeadlineAt),
+      'pickedUpAt': serializer.toJson<DateTime?>(pickedUpAt),
+      'cancelledAt': serializer.toJson<DateTime?>(cancelledAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
-  Item copyWith(
+  ServiceOrder copyWith(
           {int? id,
-          String? barcode,
-          String? name,
-          String? category,
-          String? brand,
-          String? modelType,
-          String? specProcessor,
-          String? specRam,
-          String? specStorage,
-          String? specOther,
-          String? condition,
-          DateTime? entryDate,
-          Value<DateTime?> expiryDate = const Value.absent(),
-          int? purchasePrice,
-          int? salePrice,
-          int? stock,
-          int? minStock,
-          String? supplier,
-          String? rackLocation,
-          Value<String?> photoPath = const Value.absent(),
+          String? syncUuid,
+          String? serviceCode,
+          String? customerName,
+          String? customerPhone,
+          String? deviceType,
+          String? brandModel,
+          String? serialNumber,
+          String? accessories,
+          String? physicalCondition,
+          String? complaint,
+          String? diagnosis,
+          String? repairAction,
+          String? status,
+          String? cancelReason,
+          String? cancelNote,
+          int? estimatedCost,
+          int? finalCost,
+          int? internalCost,
+          String? paymentMethod,
+          String? technicianName,
+          String? receivedByName,
+          String? pickedUpBy,
           String? notes,
+          DateTime? receivedAt,
+          Value<DateTime?> checkStartedAt = const Value.absent(),
+          Value<DateTime?> checkAlarmAt = const Value.absent(),
+          Value<DateTime?> checkFollowupAt = const Value.absent(),
+          Value<DateTime?> workStartedAt = const Value.absent(),
+          Value<DateTime?> workDeadlineAt = const Value.absent(),
+          Value<DateTime?> completedAt = const Value.absent(),
+          Value<DateTime?> pickupDeadlineAt = const Value.absent(),
+          Value<DateTime?> pickedUpAt = const Value.absent(),
+          Value<DateTime?> cancelledAt = const Value.absent(),
           DateTime? createdAt,
           DateTime? updatedAt}) =>
-      Item(
+      ServiceOrder(
         id: id ?? this.id,
-        barcode: barcode ?? this.barcode,
-        name: name ?? this.name,
-        category: category ?? this.category,
-        brand: brand ?? this.brand,
-        modelType: modelType ?? this.modelType,
-        specProcessor: specProcessor ?? this.specProcessor,
-        specRam: specRam ?? this.specRam,
-        specStorage: specStorage ?? this.specStorage,
-        specOther: specOther ?? this.specOther,
-        condition: condition ?? this.condition,
-        entryDate: entryDate ?? this.entryDate,
-        expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
-        purchasePrice: purchasePrice ?? this.purchasePrice,
-        salePrice: salePrice ?? this.salePrice,
-        stock: stock ?? this.stock,
-        minStock: minStock ?? this.minStock,
-        supplier: supplier ?? this.supplier,
-        rackLocation: rackLocation ?? this.rackLocation,
-        photoPath: photoPath.present ? photoPath.value : this.photoPath,
+        syncUuid: syncUuid ?? this.syncUuid,
+        serviceCode: serviceCode ?? this.serviceCode,
+        customerName: customerName ?? this.customerName,
+        customerPhone: customerPhone ?? this.customerPhone,
+        deviceType: deviceType ?? this.deviceType,
+        brandModel: brandModel ?? this.brandModel,
+        serialNumber: serialNumber ?? this.serialNumber,
+        accessories: accessories ?? this.accessories,
+        physicalCondition: physicalCondition ?? this.physicalCondition,
+        complaint: complaint ?? this.complaint,
+        diagnosis: diagnosis ?? this.diagnosis,
+        repairAction: repairAction ?? this.repairAction,
+        status: status ?? this.status,
+        cancelReason: cancelReason ?? this.cancelReason,
+        cancelNote: cancelNote ?? this.cancelNote,
+        estimatedCost: estimatedCost ?? this.estimatedCost,
+        finalCost: finalCost ?? this.finalCost,
+        internalCost: internalCost ?? this.internalCost,
+        paymentMethod: paymentMethod ?? this.paymentMethod,
+        technicianName: technicianName ?? this.technicianName,
+        receivedByName: receivedByName ?? this.receivedByName,
+        pickedUpBy: pickedUpBy ?? this.pickedUpBy,
         notes: notes ?? this.notes,
+        receivedAt: receivedAt ?? this.receivedAt,
+        checkStartedAt:
+            checkStartedAt.present ? checkStartedAt.value : this.checkStartedAt,
+        checkAlarmAt:
+            checkAlarmAt.present ? checkAlarmAt.value : this.checkAlarmAt,
+        checkFollowupAt: checkFollowupAt.present
+            ? checkFollowupAt.value
+            : this.checkFollowupAt,
+        workStartedAt:
+            workStartedAt.present ? workStartedAt.value : this.workStartedAt,
+        workDeadlineAt:
+            workDeadlineAt.present ? workDeadlineAt.value : this.workDeadlineAt,
+        completedAt: completedAt.present ? completedAt.value : this.completedAt,
+        pickupDeadlineAt: pickupDeadlineAt.present
+            ? pickupDeadlineAt.value
+            : this.pickupDeadlineAt,
+        pickedUpAt: pickedUpAt.present ? pickedUpAt.value : this.pickedUpAt,
+        cancelledAt: cancelledAt.present ? cancelledAt.value : this.cancelledAt,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
-  Item copyWithCompanion(ItemsCompanion data) {
-    return Item(
+  ServiceOrder copyWithCompanion(ServiceOrdersCompanion data) {
+    return ServiceOrder(
       id: data.id.present ? data.id.value : this.id,
-      barcode: data.barcode.present ? data.barcode.value : this.barcode,
-      name: data.name.present ? data.name.value : this.name,
-      category: data.category.present ? data.category.value : this.category,
-      brand: data.brand.present ? data.brand.value : this.brand,
-      modelType: data.modelType.present ? data.modelType.value : this.modelType,
-      specProcessor: data.specProcessor.present
-          ? data.specProcessor.value
-          : this.specProcessor,
-      specRam: data.specRam.present ? data.specRam.value : this.specRam,
-      specStorage:
-          data.specStorage.present ? data.specStorage.value : this.specStorage,
-      specOther: data.specOther.present ? data.specOther.value : this.specOther,
-      condition: data.condition.present ? data.condition.value : this.condition,
-      entryDate: data.entryDate.present ? data.entryDate.value : this.entryDate,
-      expiryDate:
-          data.expiryDate.present ? data.expiryDate.value : this.expiryDate,
-      purchasePrice: data.purchasePrice.present
-          ? data.purchasePrice.value
-          : this.purchasePrice,
-      salePrice: data.salePrice.present ? data.salePrice.value : this.salePrice,
-      stock: data.stock.present ? data.stock.value : this.stock,
-      minStock: data.minStock.present ? data.minStock.value : this.minStock,
-      supplier: data.supplier.present ? data.supplier.value : this.supplier,
-      rackLocation: data.rackLocation.present
-          ? data.rackLocation.value
-          : this.rackLocation,
-      photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      serviceCode:
+          data.serviceCode.present ? data.serviceCode.value : this.serviceCode,
+      customerName: data.customerName.present
+          ? data.customerName.value
+          : this.customerName,
+      customerPhone: data.customerPhone.present
+          ? data.customerPhone.value
+          : this.customerPhone,
+      deviceType:
+          data.deviceType.present ? data.deviceType.value : this.deviceType,
+      brandModel:
+          data.brandModel.present ? data.brandModel.value : this.brandModel,
+      serialNumber: data.serialNumber.present
+          ? data.serialNumber.value
+          : this.serialNumber,
+      accessories:
+          data.accessories.present ? data.accessories.value : this.accessories,
+      physicalCondition: data.physicalCondition.present
+          ? data.physicalCondition.value
+          : this.physicalCondition,
+      complaint: data.complaint.present ? data.complaint.value : this.complaint,
+      diagnosis: data.diagnosis.present ? data.diagnosis.value : this.diagnosis,
+      repairAction: data.repairAction.present
+          ? data.repairAction.value
+          : this.repairAction,
+      status: data.status.present ? data.status.value : this.status,
+      cancelReason: data.cancelReason.present
+          ? data.cancelReason.value
+          : this.cancelReason,
+      cancelNote:
+          data.cancelNote.present ? data.cancelNote.value : this.cancelNote,
+      estimatedCost: data.estimatedCost.present
+          ? data.estimatedCost.value
+          : this.estimatedCost,
+      finalCost: data.finalCost.present ? data.finalCost.value : this.finalCost,
+      internalCost: data.internalCost.present
+          ? data.internalCost.value
+          : this.internalCost,
+      paymentMethod: data.paymentMethod.present
+          ? data.paymentMethod.value
+          : this.paymentMethod,
+      technicianName: data.technicianName.present
+          ? data.technicianName.value
+          : this.technicianName,
+      receivedByName: data.receivedByName.present
+          ? data.receivedByName.value
+          : this.receivedByName,
+      pickedUpBy:
+          data.pickedUpBy.present ? data.pickedUpBy.value : this.pickedUpBy,
       notes: data.notes.present ? data.notes.value : this.notes,
+      receivedAt:
+          data.receivedAt.present ? data.receivedAt.value : this.receivedAt,
+      checkStartedAt: data.checkStartedAt.present
+          ? data.checkStartedAt.value
+          : this.checkStartedAt,
+      checkAlarmAt: data.checkAlarmAt.present
+          ? data.checkAlarmAt.value
+          : this.checkAlarmAt,
+      checkFollowupAt: data.checkFollowupAt.present
+          ? data.checkFollowupAt.value
+          : this.checkFollowupAt,
+      workStartedAt: data.workStartedAt.present
+          ? data.workStartedAt.value
+          : this.workStartedAt,
+      workDeadlineAt: data.workDeadlineAt.present
+          ? data.workDeadlineAt.value
+          : this.workDeadlineAt,
+      completedAt:
+          data.completedAt.present ? data.completedAt.value : this.completedAt,
+      pickupDeadlineAt: data.pickupDeadlineAt.present
+          ? data.pickupDeadlineAt.value
+          : this.pickupDeadlineAt,
+      pickedUpAt:
+          data.pickedUpAt.present ? data.pickedUpAt.value : this.pickedUpAt,
+      cancelledAt:
+          data.cancelledAt.present ? data.cancelledAt.value : this.cancelledAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -988,28 +1413,41 @@ class Item extends DataClass implements Insertable<Item> {
 
   @override
   String toString() {
-    return (StringBuffer('Item(')
+    return (StringBuffer('ServiceOrder(')
           ..write('id: $id, ')
-          ..write('barcode: $barcode, ')
-          ..write('name: $name, ')
-          ..write('category: $category, ')
-          ..write('brand: $brand, ')
-          ..write('modelType: $modelType, ')
-          ..write('specProcessor: $specProcessor, ')
-          ..write('specRam: $specRam, ')
-          ..write('specStorage: $specStorage, ')
-          ..write('specOther: $specOther, ')
-          ..write('condition: $condition, ')
-          ..write('entryDate: $entryDate, ')
-          ..write('expiryDate: $expiryDate, ')
-          ..write('purchasePrice: $purchasePrice, ')
-          ..write('salePrice: $salePrice, ')
-          ..write('stock: $stock, ')
-          ..write('minStock: $minStock, ')
-          ..write('supplier: $supplier, ')
-          ..write('rackLocation: $rackLocation, ')
-          ..write('photoPath: $photoPath, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('serviceCode: $serviceCode, ')
+          ..write('customerName: $customerName, ')
+          ..write('customerPhone: $customerPhone, ')
+          ..write('deviceType: $deviceType, ')
+          ..write('brandModel: $brandModel, ')
+          ..write('serialNumber: $serialNumber, ')
+          ..write('accessories: $accessories, ')
+          ..write('physicalCondition: $physicalCondition, ')
+          ..write('complaint: $complaint, ')
+          ..write('diagnosis: $diagnosis, ')
+          ..write('repairAction: $repairAction, ')
+          ..write('status: $status, ')
+          ..write('cancelReason: $cancelReason, ')
+          ..write('cancelNote: $cancelNote, ')
+          ..write('estimatedCost: $estimatedCost, ')
+          ..write('finalCost: $finalCost, ')
+          ..write('internalCost: $internalCost, ')
+          ..write('paymentMethod: $paymentMethod, ')
+          ..write('technicianName: $technicianName, ')
+          ..write('receivedByName: $receivedByName, ')
+          ..write('pickedUpBy: $pickedUpBy, ')
           ..write('notes: $notes, ')
+          ..write('receivedAt: $receivedAt, ')
+          ..write('checkStartedAt: $checkStartedAt, ')
+          ..write('checkAlarmAt: $checkAlarmAt, ')
+          ..write('checkFollowupAt: $checkFollowupAt, ')
+          ..write('workStartedAt: $workStartedAt, ')
+          ..write('workDeadlineAt: $workDeadlineAt, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('pickupDeadlineAt: $pickupDeadlineAt, ')
+          ..write('pickedUpAt: $pickedUpAt, ')
+          ..write('cancelledAt: $cancelledAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1019,234 +1457,353 @@ class Item extends DataClass implements Insertable<Item> {
   @override
   int get hashCode => Object.hashAll([
         id,
-        barcode,
-        name,
-        category,
-        brand,
-        modelType,
-        specProcessor,
-        specRam,
-        specStorage,
-        specOther,
-        condition,
-        entryDate,
-        expiryDate,
-        purchasePrice,
-        salePrice,
-        stock,
-        minStock,
-        supplier,
-        rackLocation,
-        photoPath,
+        syncUuid,
+        serviceCode,
+        customerName,
+        customerPhone,
+        deviceType,
+        brandModel,
+        serialNumber,
+        accessories,
+        physicalCondition,
+        complaint,
+        diagnosis,
+        repairAction,
+        status,
+        cancelReason,
+        cancelNote,
+        estimatedCost,
+        finalCost,
+        internalCost,
+        paymentMethod,
+        technicianName,
+        receivedByName,
+        pickedUpBy,
         notes,
+        receivedAt,
+        checkStartedAt,
+        checkAlarmAt,
+        checkFollowupAt,
+        workStartedAt,
+        workDeadlineAt,
+        completedAt,
+        pickupDeadlineAt,
+        pickedUpAt,
+        cancelledAt,
         createdAt,
         updatedAt
       ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Item &&
+      (other is ServiceOrder &&
           other.id == this.id &&
-          other.barcode == this.barcode &&
-          other.name == this.name &&
-          other.category == this.category &&
-          other.brand == this.brand &&
-          other.modelType == this.modelType &&
-          other.specProcessor == this.specProcessor &&
-          other.specRam == this.specRam &&
-          other.specStorage == this.specStorage &&
-          other.specOther == this.specOther &&
-          other.condition == this.condition &&
-          other.entryDate == this.entryDate &&
-          other.expiryDate == this.expiryDate &&
-          other.purchasePrice == this.purchasePrice &&
-          other.salePrice == this.salePrice &&
-          other.stock == this.stock &&
-          other.minStock == this.minStock &&
-          other.supplier == this.supplier &&
-          other.rackLocation == this.rackLocation &&
-          other.photoPath == this.photoPath &&
+          other.syncUuid == this.syncUuid &&
+          other.serviceCode == this.serviceCode &&
+          other.customerName == this.customerName &&
+          other.customerPhone == this.customerPhone &&
+          other.deviceType == this.deviceType &&
+          other.brandModel == this.brandModel &&
+          other.serialNumber == this.serialNumber &&
+          other.accessories == this.accessories &&
+          other.physicalCondition == this.physicalCondition &&
+          other.complaint == this.complaint &&
+          other.diagnosis == this.diagnosis &&
+          other.repairAction == this.repairAction &&
+          other.status == this.status &&
+          other.cancelReason == this.cancelReason &&
+          other.cancelNote == this.cancelNote &&
+          other.estimatedCost == this.estimatedCost &&
+          other.finalCost == this.finalCost &&
+          other.internalCost == this.internalCost &&
+          other.paymentMethod == this.paymentMethod &&
+          other.technicianName == this.technicianName &&
+          other.receivedByName == this.receivedByName &&
+          other.pickedUpBy == this.pickedUpBy &&
           other.notes == this.notes &&
+          other.receivedAt == this.receivedAt &&
+          other.checkStartedAt == this.checkStartedAt &&
+          other.checkAlarmAt == this.checkAlarmAt &&
+          other.checkFollowupAt == this.checkFollowupAt &&
+          other.workStartedAt == this.workStartedAt &&
+          other.workDeadlineAt == this.workDeadlineAt &&
+          other.completedAt == this.completedAt &&
+          other.pickupDeadlineAt == this.pickupDeadlineAt &&
+          other.pickedUpAt == this.pickedUpAt &&
+          other.cancelledAt == this.cancelledAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
 
-class ItemsCompanion extends UpdateCompanion<Item> {
+class ServiceOrdersCompanion extends UpdateCompanion<ServiceOrder> {
   final Value<int> id;
-  final Value<String> barcode;
-  final Value<String> name;
-  final Value<String> category;
-  final Value<String> brand;
-  final Value<String> modelType;
-  final Value<String> specProcessor;
-  final Value<String> specRam;
-  final Value<String> specStorage;
-  final Value<String> specOther;
-  final Value<String> condition;
-  final Value<DateTime> entryDate;
-  final Value<DateTime?> expiryDate;
-  final Value<int> purchasePrice;
-  final Value<int> salePrice;
-  final Value<int> stock;
-  final Value<int> minStock;
-  final Value<String> supplier;
-  final Value<String> rackLocation;
-  final Value<String?> photoPath;
+  final Value<String> syncUuid;
+  final Value<String> serviceCode;
+  final Value<String> customerName;
+  final Value<String> customerPhone;
+  final Value<String> deviceType;
+  final Value<String> brandModel;
+  final Value<String> serialNumber;
+  final Value<String> accessories;
+  final Value<String> physicalCondition;
+  final Value<String> complaint;
+  final Value<String> diagnosis;
+  final Value<String> repairAction;
+  final Value<String> status;
+  final Value<String> cancelReason;
+  final Value<String> cancelNote;
+  final Value<int> estimatedCost;
+  final Value<int> finalCost;
+  final Value<int> internalCost;
+  final Value<String> paymentMethod;
+  final Value<String> technicianName;
+  final Value<String> receivedByName;
+  final Value<String> pickedUpBy;
   final Value<String> notes;
+  final Value<DateTime> receivedAt;
+  final Value<DateTime?> checkStartedAt;
+  final Value<DateTime?> checkAlarmAt;
+  final Value<DateTime?> checkFollowupAt;
+  final Value<DateTime?> workStartedAt;
+  final Value<DateTime?> workDeadlineAt;
+  final Value<DateTime?> completedAt;
+  final Value<DateTime?> pickupDeadlineAt;
+  final Value<DateTime?> pickedUpAt;
+  final Value<DateTime?> cancelledAt;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
-  const ItemsCompanion({
+  const ServiceOrdersCompanion({
     this.id = const Value.absent(),
-    this.barcode = const Value.absent(),
-    this.name = const Value.absent(),
-    this.category = const Value.absent(),
-    this.brand = const Value.absent(),
-    this.modelType = const Value.absent(),
-    this.specProcessor = const Value.absent(),
-    this.specRam = const Value.absent(),
-    this.specStorage = const Value.absent(),
-    this.specOther = const Value.absent(),
-    this.condition = const Value.absent(),
-    this.entryDate = const Value.absent(),
-    this.expiryDate = const Value.absent(),
-    this.purchasePrice = const Value.absent(),
-    this.salePrice = const Value.absent(),
-    this.stock = const Value.absent(),
-    this.minStock = const Value.absent(),
-    this.supplier = const Value.absent(),
-    this.rackLocation = const Value.absent(),
-    this.photoPath = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.serviceCode = const Value.absent(),
+    this.customerName = const Value.absent(),
+    this.customerPhone = const Value.absent(),
+    this.deviceType = const Value.absent(),
+    this.brandModel = const Value.absent(),
+    this.serialNumber = const Value.absent(),
+    this.accessories = const Value.absent(),
+    this.physicalCondition = const Value.absent(),
+    this.complaint = const Value.absent(),
+    this.diagnosis = const Value.absent(),
+    this.repairAction = const Value.absent(),
+    this.status = const Value.absent(),
+    this.cancelReason = const Value.absent(),
+    this.cancelNote = const Value.absent(),
+    this.estimatedCost = const Value.absent(),
+    this.finalCost = const Value.absent(),
+    this.internalCost = const Value.absent(),
+    this.paymentMethod = const Value.absent(),
+    this.technicianName = const Value.absent(),
+    this.receivedByName = const Value.absent(),
+    this.pickedUpBy = const Value.absent(),
     this.notes = const Value.absent(),
+    this.receivedAt = const Value.absent(),
+    this.checkStartedAt = const Value.absent(),
+    this.checkAlarmAt = const Value.absent(),
+    this.checkFollowupAt = const Value.absent(),
+    this.workStartedAt = const Value.absent(),
+    this.workDeadlineAt = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.pickupDeadlineAt = const Value.absent(),
+    this.pickedUpAt = const Value.absent(),
+    this.cancelledAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
-  ItemsCompanion.insert({
+  ServiceOrdersCompanion.insert({
     this.id = const Value.absent(),
-    required String barcode,
-    required String name,
-    required String category,
-    this.brand = const Value.absent(),
-    this.modelType = const Value.absent(),
-    this.specProcessor = const Value.absent(),
-    this.specRam = const Value.absent(),
-    this.specStorage = const Value.absent(),
-    this.specOther = const Value.absent(),
-    required String condition,
-    required DateTime entryDate,
-    this.expiryDate = const Value.absent(),
-    this.purchasePrice = const Value.absent(),
-    this.salePrice = const Value.absent(),
-    this.stock = const Value.absent(),
-    this.minStock = const Value.absent(),
-    this.supplier = const Value.absent(),
-    this.rackLocation = const Value.absent(),
-    this.photoPath = const Value.absent(),
+    required String syncUuid,
+    required String serviceCode,
+    required String customerName,
+    this.customerPhone = const Value.absent(),
+    required String deviceType,
+    required String brandModel,
+    this.serialNumber = const Value.absent(),
+    this.accessories = const Value.absent(),
+    this.physicalCondition = const Value.absent(),
+    required String complaint,
+    this.diagnosis = const Value.absent(),
+    this.repairAction = const Value.absent(),
+    this.status = const Value.absent(),
+    this.cancelReason = const Value.absent(),
+    this.cancelNote = const Value.absent(),
+    this.estimatedCost = const Value.absent(),
+    this.finalCost = const Value.absent(),
+    this.internalCost = const Value.absent(),
+    this.paymentMethod = const Value.absent(),
+    this.technicianName = const Value.absent(),
+    this.receivedByName = const Value.absent(),
+    this.pickedUpBy = const Value.absent(),
     this.notes = const Value.absent(),
+    required DateTime receivedAt,
+    this.checkStartedAt = const Value.absent(),
+    this.checkAlarmAt = const Value.absent(),
+    this.checkFollowupAt = const Value.absent(),
+    this.workStartedAt = const Value.absent(),
+    this.workDeadlineAt = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.pickupDeadlineAt = const Value.absent(),
+    this.pickedUpAt = const Value.absent(),
+    this.cancelledAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
-  })  : barcode = Value(barcode),
-        name = Value(name),
-        category = Value(category),
-        condition = Value(condition),
-        entryDate = Value(entryDate);
-  static Insertable<Item> custom({
+  })  : syncUuid = Value(syncUuid),
+        serviceCode = Value(serviceCode),
+        customerName = Value(customerName),
+        deviceType = Value(deviceType),
+        brandModel = Value(brandModel),
+        complaint = Value(complaint),
+        receivedAt = Value(receivedAt);
+  static Insertable<ServiceOrder> custom({
     Expression<int>? id,
-    Expression<String>? barcode,
-    Expression<String>? name,
-    Expression<String>? category,
-    Expression<String>? brand,
-    Expression<String>? modelType,
-    Expression<String>? specProcessor,
-    Expression<String>? specRam,
-    Expression<String>? specStorage,
-    Expression<String>? specOther,
-    Expression<String>? condition,
-    Expression<DateTime>? entryDate,
-    Expression<DateTime>? expiryDate,
-    Expression<int>? purchasePrice,
-    Expression<int>? salePrice,
-    Expression<int>? stock,
-    Expression<int>? minStock,
-    Expression<String>? supplier,
-    Expression<String>? rackLocation,
-    Expression<String>? photoPath,
+    Expression<String>? syncUuid,
+    Expression<String>? serviceCode,
+    Expression<String>? customerName,
+    Expression<String>? customerPhone,
+    Expression<String>? deviceType,
+    Expression<String>? brandModel,
+    Expression<String>? serialNumber,
+    Expression<String>? accessories,
+    Expression<String>? physicalCondition,
+    Expression<String>? complaint,
+    Expression<String>? diagnosis,
+    Expression<String>? repairAction,
+    Expression<String>? status,
+    Expression<String>? cancelReason,
+    Expression<String>? cancelNote,
+    Expression<int>? estimatedCost,
+    Expression<int>? finalCost,
+    Expression<int>? internalCost,
+    Expression<String>? paymentMethod,
+    Expression<String>? technicianName,
+    Expression<String>? receivedByName,
+    Expression<String>? pickedUpBy,
     Expression<String>? notes,
+    Expression<DateTime>? receivedAt,
+    Expression<DateTime>? checkStartedAt,
+    Expression<DateTime>? checkAlarmAt,
+    Expression<DateTime>? checkFollowupAt,
+    Expression<DateTime>? workStartedAt,
+    Expression<DateTime>? workDeadlineAt,
+    Expression<DateTime>? completedAt,
+    Expression<DateTime>? pickupDeadlineAt,
+    Expression<DateTime>? pickedUpAt,
+    Expression<DateTime>? cancelledAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (barcode != null) 'barcode': barcode,
-      if (name != null) 'name': name,
-      if (category != null) 'category': category,
-      if (brand != null) 'brand': brand,
-      if (modelType != null) 'model_type': modelType,
-      if (specProcessor != null) 'spec_processor': specProcessor,
-      if (specRam != null) 'spec_ram': specRam,
-      if (specStorage != null) 'spec_storage': specStorage,
-      if (specOther != null) 'spec_other': specOther,
-      if (condition != null) 'condition': condition,
-      if (entryDate != null) 'entry_date': entryDate,
-      if (expiryDate != null) 'expiry_date': expiryDate,
-      if (purchasePrice != null) 'purchase_price': purchasePrice,
-      if (salePrice != null) 'sale_price': salePrice,
-      if (stock != null) 'stock': stock,
-      if (minStock != null) 'min_stock': minStock,
-      if (supplier != null) 'supplier': supplier,
-      if (rackLocation != null) 'rack_location': rackLocation,
-      if (photoPath != null) 'photo_path': photoPath,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (serviceCode != null) 'service_code': serviceCode,
+      if (customerName != null) 'customer_name': customerName,
+      if (customerPhone != null) 'customer_phone': customerPhone,
+      if (deviceType != null) 'device_type': deviceType,
+      if (brandModel != null) 'brand_model': brandModel,
+      if (serialNumber != null) 'serial_number': serialNumber,
+      if (accessories != null) 'accessories': accessories,
+      if (physicalCondition != null) 'physical_condition': physicalCondition,
+      if (complaint != null) 'complaint': complaint,
+      if (diagnosis != null) 'diagnosis': diagnosis,
+      if (repairAction != null) 'repair_action': repairAction,
+      if (status != null) 'status': status,
+      if (cancelReason != null) 'cancel_reason': cancelReason,
+      if (cancelNote != null) 'cancel_note': cancelNote,
+      if (estimatedCost != null) 'estimated_cost': estimatedCost,
+      if (finalCost != null) 'final_cost': finalCost,
+      if (internalCost != null) 'internal_cost': internalCost,
+      if (paymentMethod != null) 'payment_method': paymentMethod,
+      if (technicianName != null) 'technician_name': technicianName,
+      if (receivedByName != null) 'received_by_name': receivedByName,
+      if (pickedUpBy != null) 'picked_up_by': pickedUpBy,
       if (notes != null) 'notes': notes,
+      if (receivedAt != null) 'received_at': receivedAt,
+      if (checkStartedAt != null) 'check_started_at': checkStartedAt,
+      if (checkAlarmAt != null) 'check_alarm_at': checkAlarmAt,
+      if (checkFollowupAt != null) 'check_followup_at': checkFollowupAt,
+      if (workStartedAt != null) 'work_started_at': workStartedAt,
+      if (workDeadlineAt != null) 'work_deadline_at': workDeadlineAt,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (pickupDeadlineAt != null) 'pickup_deadline_at': pickupDeadlineAt,
+      if (pickedUpAt != null) 'picked_up_at': pickedUpAt,
+      if (cancelledAt != null) 'cancelled_at': cancelledAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
-  ItemsCompanion copyWith(
+  ServiceOrdersCompanion copyWith(
       {Value<int>? id,
-      Value<String>? barcode,
-      Value<String>? name,
-      Value<String>? category,
-      Value<String>? brand,
-      Value<String>? modelType,
-      Value<String>? specProcessor,
-      Value<String>? specRam,
-      Value<String>? specStorage,
-      Value<String>? specOther,
-      Value<String>? condition,
-      Value<DateTime>? entryDate,
-      Value<DateTime?>? expiryDate,
-      Value<int>? purchasePrice,
-      Value<int>? salePrice,
-      Value<int>? stock,
-      Value<int>? minStock,
-      Value<String>? supplier,
-      Value<String>? rackLocation,
-      Value<String?>? photoPath,
+      Value<String>? syncUuid,
+      Value<String>? serviceCode,
+      Value<String>? customerName,
+      Value<String>? customerPhone,
+      Value<String>? deviceType,
+      Value<String>? brandModel,
+      Value<String>? serialNumber,
+      Value<String>? accessories,
+      Value<String>? physicalCondition,
+      Value<String>? complaint,
+      Value<String>? diagnosis,
+      Value<String>? repairAction,
+      Value<String>? status,
+      Value<String>? cancelReason,
+      Value<String>? cancelNote,
+      Value<int>? estimatedCost,
+      Value<int>? finalCost,
+      Value<int>? internalCost,
+      Value<String>? paymentMethod,
+      Value<String>? technicianName,
+      Value<String>? receivedByName,
+      Value<String>? pickedUpBy,
       Value<String>? notes,
+      Value<DateTime>? receivedAt,
+      Value<DateTime?>? checkStartedAt,
+      Value<DateTime?>? checkAlarmAt,
+      Value<DateTime?>? checkFollowupAt,
+      Value<DateTime?>? workStartedAt,
+      Value<DateTime?>? workDeadlineAt,
+      Value<DateTime?>? completedAt,
+      Value<DateTime?>? pickupDeadlineAt,
+      Value<DateTime?>? pickedUpAt,
+      Value<DateTime?>? cancelledAt,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt}) {
-    return ItemsCompanion(
+    return ServiceOrdersCompanion(
       id: id ?? this.id,
-      barcode: barcode ?? this.barcode,
-      name: name ?? this.name,
-      category: category ?? this.category,
-      brand: brand ?? this.brand,
-      modelType: modelType ?? this.modelType,
-      specProcessor: specProcessor ?? this.specProcessor,
-      specRam: specRam ?? this.specRam,
-      specStorage: specStorage ?? this.specStorage,
-      specOther: specOther ?? this.specOther,
-      condition: condition ?? this.condition,
-      entryDate: entryDate ?? this.entryDate,
-      expiryDate: expiryDate ?? this.expiryDate,
-      purchasePrice: purchasePrice ?? this.purchasePrice,
-      salePrice: salePrice ?? this.salePrice,
-      stock: stock ?? this.stock,
-      minStock: minStock ?? this.minStock,
-      supplier: supplier ?? this.supplier,
-      rackLocation: rackLocation ?? this.rackLocation,
-      photoPath: photoPath ?? this.photoPath,
+      syncUuid: syncUuid ?? this.syncUuid,
+      serviceCode: serviceCode ?? this.serviceCode,
+      customerName: customerName ?? this.customerName,
+      customerPhone: customerPhone ?? this.customerPhone,
+      deviceType: deviceType ?? this.deviceType,
+      brandModel: brandModel ?? this.brandModel,
+      serialNumber: serialNumber ?? this.serialNumber,
+      accessories: accessories ?? this.accessories,
+      physicalCondition: physicalCondition ?? this.physicalCondition,
+      complaint: complaint ?? this.complaint,
+      diagnosis: diagnosis ?? this.diagnosis,
+      repairAction: repairAction ?? this.repairAction,
+      status: status ?? this.status,
+      cancelReason: cancelReason ?? this.cancelReason,
+      cancelNote: cancelNote ?? this.cancelNote,
+      estimatedCost: estimatedCost ?? this.estimatedCost,
+      finalCost: finalCost ?? this.finalCost,
+      internalCost: internalCost ?? this.internalCost,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      technicianName: technicianName ?? this.technicianName,
+      receivedByName: receivedByName ?? this.receivedByName,
+      pickedUpBy: pickedUpBy ?? this.pickedUpBy,
       notes: notes ?? this.notes,
+      receivedAt: receivedAt ?? this.receivedAt,
+      checkStartedAt: checkStartedAt ?? this.checkStartedAt,
+      checkAlarmAt: checkAlarmAt ?? this.checkAlarmAt,
+      checkFollowupAt: checkFollowupAt ?? this.checkFollowupAt,
+      workStartedAt: workStartedAt ?? this.workStartedAt,
+      workDeadlineAt: workDeadlineAt ?? this.workDeadlineAt,
+      completedAt: completedAt ?? this.completedAt,
+      pickupDeadlineAt: pickupDeadlineAt ?? this.pickupDeadlineAt,
+      pickedUpAt: pickedUpAt ?? this.pickedUpAt,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -1258,65 +1815,104 @@ class ItemsCompanion extends UpdateCompanion<Item> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
-    if (barcode.present) {
-      map['barcode'] = Variable<String>(barcode.value);
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
     }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
+    if (serviceCode.present) {
+      map['service_code'] = Variable<String>(serviceCode.value);
     }
-    if (category.present) {
-      map['category'] = Variable<String>(category.value);
+    if (customerName.present) {
+      map['customer_name'] = Variable<String>(customerName.value);
     }
-    if (brand.present) {
-      map['brand'] = Variable<String>(brand.value);
+    if (customerPhone.present) {
+      map['customer_phone'] = Variable<String>(customerPhone.value);
     }
-    if (modelType.present) {
-      map['model_type'] = Variable<String>(modelType.value);
+    if (deviceType.present) {
+      map['device_type'] = Variable<String>(deviceType.value);
     }
-    if (specProcessor.present) {
-      map['spec_processor'] = Variable<String>(specProcessor.value);
+    if (brandModel.present) {
+      map['brand_model'] = Variable<String>(brandModel.value);
     }
-    if (specRam.present) {
-      map['spec_ram'] = Variable<String>(specRam.value);
+    if (serialNumber.present) {
+      map['serial_number'] = Variable<String>(serialNumber.value);
     }
-    if (specStorage.present) {
-      map['spec_storage'] = Variable<String>(specStorage.value);
+    if (accessories.present) {
+      map['accessories'] = Variable<String>(accessories.value);
     }
-    if (specOther.present) {
-      map['spec_other'] = Variable<String>(specOther.value);
+    if (physicalCondition.present) {
+      map['physical_condition'] = Variable<String>(physicalCondition.value);
     }
-    if (condition.present) {
-      map['condition'] = Variable<String>(condition.value);
+    if (complaint.present) {
+      map['complaint'] = Variable<String>(complaint.value);
     }
-    if (entryDate.present) {
-      map['entry_date'] = Variable<DateTime>(entryDate.value);
+    if (diagnosis.present) {
+      map['diagnosis'] = Variable<String>(diagnosis.value);
     }
-    if (expiryDate.present) {
-      map['expiry_date'] = Variable<DateTime>(expiryDate.value);
+    if (repairAction.present) {
+      map['repair_action'] = Variable<String>(repairAction.value);
     }
-    if (purchasePrice.present) {
-      map['purchase_price'] = Variable<int>(purchasePrice.value);
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
     }
-    if (salePrice.present) {
-      map['sale_price'] = Variable<int>(salePrice.value);
+    if (cancelReason.present) {
+      map['cancel_reason'] = Variable<String>(cancelReason.value);
     }
-    if (stock.present) {
-      map['stock'] = Variable<int>(stock.value);
+    if (cancelNote.present) {
+      map['cancel_note'] = Variable<String>(cancelNote.value);
     }
-    if (minStock.present) {
-      map['min_stock'] = Variable<int>(minStock.value);
+    if (estimatedCost.present) {
+      map['estimated_cost'] = Variable<int>(estimatedCost.value);
     }
-    if (supplier.present) {
-      map['supplier'] = Variable<String>(supplier.value);
+    if (finalCost.present) {
+      map['final_cost'] = Variable<int>(finalCost.value);
     }
-    if (rackLocation.present) {
-      map['rack_location'] = Variable<String>(rackLocation.value);
+    if (internalCost.present) {
+      map['internal_cost'] = Variable<int>(internalCost.value);
     }
-    if (photoPath.present) {
-      map['photo_path'] = Variable<String>(photoPath.value);
+    if (paymentMethod.present) {
+      map['payment_method'] = Variable<String>(paymentMethod.value);
+    }
+    if (technicianName.present) {
+      map['technician_name'] = Variable<String>(technicianName.value);
+    }
+    if (receivedByName.present) {
+      map['received_by_name'] = Variable<String>(receivedByName.value);
+    }
+    if (pickedUpBy.present) {
+      map['picked_up_by'] = Variable<String>(pickedUpBy.value);
     }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
+    }
+    if (receivedAt.present) {
+      map['received_at'] = Variable<DateTime>(receivedAt.value);
+    }
+    if (checkStartedAt.present) {
+      map['check_started_at'] = Variable<DateTime>(checkStartedAt.value);
+    }
+    if (checkAlarmAt.present) {
+      map['check_alarm_at'] = Variable<DateTime>(checkAlarmAt.value);
+    }
+    if (checkFollowupAt.present) {
+      map['check_followup_at'] = Variable<DateTime>(checkFollowupAt.value);
+    }
+    if (workStartedAt.present) {
+      map['work_started_at'] = Variable<DateTime>(workStartedAt.value);
+    }
+    if (workDeadlineAt.present) {
+      map['work_deadline_at'] = Variable<DateTime>(workDeadlineAt.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    if (pickupDeadlineAt.present) {
+      map['pickup_deadline_at'] = Variable<DateTime>(pickupDeadlineAt.value);
+    }
+    if (pickedUpAt.present) {
+      map['picked_up_at'] = Variable<DateTime>(pickedUpAt.value);
+    }
+    if (cancelledAt.present) {
+      map['cancelled_at'] = Variable<DateTime>(cancelledAt.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -1329,28 +1925,41 @@ class ItemsCompanion extends UpdateCompanion<Item> {
 
   @override
   String toString() {
-    return (StringBuffer('ItemsCompanion(')
+    return (StringBuffer('ServiceOrdersCompanion(')
           ..write('id: $id, ')
-          ..write('barcode: $barcode, ')
-          ..write('name: $name, ')
-          ..write('category: $category, ')
-          ..write('brand: $brand, ')
-          ..write('modelType: $modelType, ')
-          ..write('specProcessor: $specProcessor, ')
-          ..write('specRam: $specRam, ')
-          ..write('specStorage: $specStorage, ')
-          ..write('specOther: $specOther, ')
-          ..write('condition: $condition, ')
-          ..write('entryDate: $entryDate, ')
-          ..write('expiryDate: $expiryDate, ')
-          ..write('purchasePrice: $purchasePrice, ')
-          ..write('salePrice: $salePrice, ')
-          ..write('stock: $stock, ')
-          ..write('minStock: $minStock, ')
-          ..write('supplier: $supplier, ')
-          ..write('rackLocation: $rackLocation, ')
-          ..write('photoPath: $photoPath, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('serviceCode: $serviceCode, ')
+          ..write('customerName: $customerName, ')
+          ..write('customerPhone: $customerPhone, ')
+          ..write('deviceType: $deviceType, ')
+          ..write('brandModel: $brandModel, ')
+          ..write('serialNumber: $serialNumber, ')
+          ..write('accessories: $accessories, ')
+          ..write('physicalCondition: $physicalCondition, ')
+          ..write('complaint: $complaint, ')
+          ..write('diagnosis: $diagnosis, ')
+          ..write('repairAction: $repairAction, ')
+          ..write('status: $status, ')
+          ..write('cancelReason: $cancelReason, ')
+          ..write('cancelNote: $cancelNote, ')
+          ..write('estimatedCost: $estimatedCost, ')
+          ..write('finalCost: $finalCost, ')
+          ..write('internalCost: $internalCost, ')
+          ..write('paymentMethod: $paymentMethod, ')
+          ..write('technicianName: $technicianName, ')
+          ..write('receivedByName: $receivedByName, ')
+          ..write('pickedUpBy: $pickedUpBy, ')
           ..write('notes: $notes, ')
+          ..write('receivedAt: $receivedAt, ')
+          ..write('checkStartedAt: $checkStartedAt, ')
+          ..write('checkAlarmAt: $checkAlarmAt, ')
+          ..write('checkFollowupAt: $checkFollowupAt, ')
+          ..write('workStartedAt: $workStartedAt, ')
+          ..write('workDeadlineAt: $workDeadlineAt, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('pickupDeadlineAt: $pickupDeadlineAt, ')
+          ..write('pickedUpAt: $pickedUpAt, ')
+          ..write('cancelledAt: $cancelledAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1358,12 +1967,12 @@ class ItemsCompanion extends UpdateCompanion<Item> {
   }
 }
 
-class $SerialNumbersTable extends SerialNumbers
-    with TableInfo<$SerialNumbersTable, SerialNumber> {
+class $ServiceLogsTable extends ServiceLogs
+    with TableInfo<$ServiceLogsTable, ServiceLog> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $SerialNumbersTable(this.attachedDatabase, [this._alias]);
+  $ServiceLogsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -1373,571 +1982,67 @@ class $SerialNumbersTable extends SerialNumbers
       requiredDuringInsert: false,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  static const VerificationMeta _syncUuidMeta =
+      const VerificationMeta('syncUuid');
   @override
-  late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
-      'item_id', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES items (id) ON DELETE RESTRICT'));
-  static const VerificationMeta _serialNumberMeta =
-      const VerificationMeta('serialNumber');
-  @override
-  late final GeneratedColumn<String> serialNumber = GeneratedColumn<String>(
-      'serial_number', aliasedName, false,
+  late final GeneratedColumn<String> syncUuid = GeneratedColumn<String>(
+      'sync_uuid', aliasedName, false,
       additionalChecks:
-          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 120),
+          GeneratedColumn.checkTextLength(minTextLength: 4, maxTextLength: 80),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'));
+  static const VerificationMeta _serviceOrderUuidMeta =
+      const VerificationMeta('serviceOrderUuid');
+  @override
+  late final GeneratedColumn<String> serviceOrderUuid = GeneratedColumn<String>(
+      'service_order_uuid', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 4, maxTextLength: 80),
       type: DriftSqlType.string,
       requiredDuringInsert: true);
-  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  static const VerificationMeta _serviceCodeMeta =
+      const VerificationMeta('serviceCode');
   @override
-  late final GeneratedColumn<String> status = GeneratedColumn<String>(
-      'status', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant('tersedia'));
-  static const VerificationMeta _dateInMeta = const VerificationMeta('dateIn');
-  @override
-  late final GeneratedColumn<DateTime> dateIn = GeneratedColumn<DateTime>(
-      'date_in', aliasedName, false,
-      type: DriftSqlType.dateTime, requiredDuringInsert: true);
-  static const VerificationMeta _dateOutMeta =
-      const VerificationMeta('dateOut');
-  @override
-  late final GeneratedColumn<DateTime> dateOut = GeneratedColumn<DateTime>(
-      'date_out', aliasedName, true,
-      type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  static const VerificationMeta _inTransactionIdMeta =
-      const VerificationMeta('inTransactionId');
-  @override
-  late final GeneratedColumn<int> inTransactionId = GeneratedColumn<int>(
-      'in_transaction_id', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _outTransactionIdMeta =
-      const VerificationMeta('outTransactionId');
-  @override
-  late final GeneratedColumn<int> outTransactionId = GeneratedColumn<int>(
-      'out_transaction_id', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
-  @override
-  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
-      'notes', aliasedName, false,
+  late final GeneratedColumn<String> serviceCode = GeneratedColumn<String>(
+      'service_code', aliasedName, false,
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
+  static const VerificationMeta _fromStatusMeta =
+      const VerificationMeta('fromStatus');
   @override
-  List<GeneratedColumn> get $columns => [
-        id,
-        itemId,
-        serialNumber,
-        status,
-        dateIn,
-        dateOut,
-        inTransactionId,
-        outTransactionId,
-        notes
-      ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'serial_numbers';
-  @override
-  VerificationContext validateIntegrity(Insertable<SerialNumber> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('item_id')) {
-      context.handle(_itemIdMeta,
-          itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta));
-    } else if (isInserting) {
-      context.missing(_itemIdMeta);
-    }
-    if (data.containsKey('serial_number')) {
-      context.handle(
-          _serialNumberMeta,
-          serialNumber.isAcceptableOrUnknown(
-              data['serial_number']!, _serialNumberMeta));
-    } else if (isInserting) {
-      context.missing(_serialNumberMeta);
-    }
-    if (data.containsKey('status')) {
-      context.handle(_statusMeta,
-          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
-    }
-    if (data.containsKey('date_in')) {
-      context.handle(_dateInMeta,
-          dateIn.isAcceptableOrUnknown(data['date_in']!, _dateInMeta));
-    } else if (isInserting) {
-      context.missing(_dateInMeta);
-    }
-    if (data.containsKey('date_out')) {
-      context.handle(_dateOutMeta,
-          dateOut.isAcceptableOrUnknown(data['date_out']!, _dateOutMeta));
-    }
-    if (data.containsKey('in_transaction_id')) {
-      context.handle(
-          _inTransactionIdMeta,
-          inTransactionId.isAcceptableOrUnknown(
-              data['in_transaction_id']!, _inTransactionIdMeta));
-    }
-    if (data.containsKey('out_transaction_id')) {
-      context.handle(
-          _outTransactionIdMeta,
-          outTransactionId.isAcceptableOrUnknown(
-              data['out_transaction_id']!, _outTransactionIdMeta));
-    }
-    if (data.containsKey('notes')) {
-      context.handle(
-          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-        {itemId, serialNumber},
-      ];
-  @override
-  SerialNumber map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return SerialNumber(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      itemId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}item_id'])!,
-      serialNumber: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}serial_number'])!,
-      status: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
-      dateIn: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}date_in'])!,
-      dateOut: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}date_out']),
-      inTransactionId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}in_transaction_id']),
-      outTransactionId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}out_transaction_id']),
-      notes: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
-    );
-  }
-
-  @override
-  $SerialNumbersTable createAlias(String alias) {
-    return $SerialNumbersTable(attachedDatabase, alias);
-  }
-}
-
-class SerialNumber extends DataClass implements Insertable<SerialNumber> {
-  final int id;
-  final int itemId;
-  final String serialNumber;
-  final String status;
-  final DateTime dateIn;
-  final DateTime? dateOut;
-  final int? inTransactionId;
-  final int? outTransactionId;
-  final String notes;
-  const SerialNumber(
-      {required this.id,
-      required this.itemId,
-      required this.serialNumber,
-      required this.status,
-      required this.dateIn,
-      this.dateOut,
-      this.inTransactionId,
-      this.outTransactionId,
-      required this.notes});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['item_id'] = Variable<int>(itemId);
-    map['serial_number'] = Variable<String>(serialNumber);
-    map['status'] = Variable<String>(status);
-    map['date_in'] = Variable<DateTime>(dateIn);
-    if (!nullToAbsent || dateOut != null) {
-      map['date_out'] = Variable<DateTime>(dateOut);
-    }
-    if (!nullToAbsent || inTransactionId != null) {
-      map['in_transaction_id'] = Variable<int>(inTransactionId);
-    }
-    if (!nullToAbsent || outTransactionId != null) {
-      map['out_transaction_id'] = Variable<int>(outTransactionId);
-    }
-    map['notes'] = Variable<String>(notes);
-    return map;
-  }
-
-  SerialNumbersCompanion toCompanion(bool nullToAbsent) {
-    return SerialNumbersCompanion(
-      id: Value(id),
-      itemId: Value(itemId),
-      serialNumber: Value(serialNumber),
-      status: Value(status),
-      dateIn: Value(dateIn),
-      dateOut: dateOut == null && nullToAbsent
-          ? const Value.absent()
-          : Value(dateOut),
-      inTransactionId: inTransactionId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(inTransactionId),
-      outTransactionId: outTransactionId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(outTransactionId),
-      notes: Value(notes),
-    );
-  }
-
-  factory SerialNumber.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return SerialNumber(
-      id: serializer.fromJson<int>(json['id']),
-      itemId: serializer.fromJson<int>(json['itemId']),
-      serialNumber: serializer.fromJson<String>(json['serialNumber']),
-      status: serializer.fromJson<String>(json['status']),
-      dateIn: serializer.fromJson<DateTime>(json['dateIn']),
-      dateOut: serializer.fromJson<DateTime?>(json['dateOut']),
-      inTransactionId: serializer.fromJson<int?>(json['inTransactionId']),
-      outTransactionId: serializer.fromJson<int?>(json['outTransactionId']),
-      notes: serializer.fromJson<String>(json['notes']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'itemId': serializer.toJson<int>(itemId),
-      'serialNumber': serializer.toJson<String>(serialNumber),
-      'status': serializer.toJson<String>(status),
-      'dateIn': serializer.toJson<DateTime>(dateIn),
-      'dateOut': serializer.toJson<DateTime?>(dateOut),
-      'inTransactionId': serializer.toJson<int?>(inTransactionId),
-      'outTransactionId': serializer.toJson<int?>(outTransactionId),
-      'notes': serializer.toJson<String>(notes),
-    };
-  }
-
-  SerialNumber copyWith(
-          {int? id,
-          int? itemId,
-          String? serialNumber,
-          String? status,
-          DateTime? dateIn,
-          Value<DateTime?> dateOut = const Value.absent(),
-          Value<int?> inTransactionId = const Value.absent(),
-          Value<int?> outTransactionId = const Value.absent(),
-          String? notes}) =>
-      SerialNumber(
-        id: id ?? this.id,
-        itemId: itemId ?? this.itemId,
-        serialNumber: serialNumber ?? this.serialNumber,
-        status: status ?? this.status,
-        dateIn: dateIn ?? this.dateIn,
-        dateOut: dateOut.present ? dateOut.value : this.dateOut,
-        inTransactionId: inTransactionId.present
-            ? inTransactionId.value
-            : this.inTransactionId,
-        outTransactionId: outTransactionId.present
-            ? outTransactionId.value
-            : this.outTransactionId,
-        notes: notes ?? this.notes,
-      );
-  SerialNumber copyWithCompanion(SerialNumbersCompanion data) {
-    return SerialNumber(
-      id: data.id.present ? data.id.value : this.id,
-      itemId: data.itemId.present ? data.itemId.value : this.itemId,
-      serialNumber: data.serialNumber.present
-          ? data.serialNumber.value
-          : this.serialNumber,
-      status: data.status.present ? data.status.value : this.status,
-      dateIn: data.dateIn.present ? data.dateIn.value : this.dateIn,
-      dateOut: data.dateOut.present ? data.dateOut.value : this.dateOut,
-      inTransactionId: data.inTransactionId.present
-          ? data.inTransactionId.value
-          : this.inTransactionId,
-      outTransactionId: data.outTransactionId.present
-          ? data.outTransactionId.value
-          : this.outTransactionId,
-      notes: data.notes.present ? data.notes.value : this.notes,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('SerialNumber(')
-          ..write('id: $id, ')
-          ..write('itemId: $itemId, ')
-          ..write('serialNumber: $serialNumber, ')
-          ..write('status: $status, ')
-          ..write('dateIn: $dateIn, ')
-          ..write('dateOut: $dateOut, ')
-          ..write('inTransactionId: $inTransactionId, ')
-          ..write('outTransactionId: $outTransactionId, ')
-          ..write('notes: $notes')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(id, itemId, serialNumber, status, dateIn,
-      dateOut, inTransactionId, outTransactionId, notes);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is SerialNumber &&
-          other.id == this.id &&
-          other.itemId == this.itemId &&
-          other.serialNumber == this.serialNumber &&
-          other.status == this.status &&
-          other.dateIn == this.dateIn &&
-          other.dateOut == this.dateOut &&
-          other.inTransactionId == this.inTransactionId &&
-          other.outTransactionId == this.outTransactionId &&
-          other.notes == this.notes);
-}
-
-class SerialNumbersCompanion extends UpdateCompanion<SerialNumber> {
-  final Value<int> id;
-  final Value<int> itemId;
-  final Value<String> serialNumber;
-  final Value<String> status;
-  final Value<DateTime> dateIn;
-  final Value<DateTime?> dateOut;
-  final Value<int?> inTransactionId;
-  final Value<int?> outTransactionId;
-  final Value<String> notes;
-  const SerialNumbersCompanion({
-    this.id = const Value.absent(),
-    this.itemId = const Value.absent(),
-    this.serialNumber = const Value.absent(),
-    this.status = const Value.absent(),
-    this.dateIn = const Value.absent(),
-    this.dateOut = const Value.absent(),
-    this.inTransactionId = const Value.absent(),
-    this.outTransactionId = const Value.absent(),
-    this.notes = const Value.absent(),
-  });
-  SerialNumbersCompanion.insert({
-    this.id = const Value.absent(),
-    required int itemId,
-    required String serialNumber,
-    this.status = const Value.absent(),
-    required DateTime dateIn,
-    this.dateOut = const Value.absent(),
-    this.inTransactionId = const Value.absent(),
-    this.outTransactionId = const Value.absent(),
-    this.notes = const Value.absent(),
-  })  : itemId = Value(itemId),
-        serialNumber = Value(serialNumber),
-        dateIn = Value(dateIn);
-  static Insertable<SerialNumber> custom({
-    Expression<int>? id,
-    Expression<int>? itemId,
-    Expression<String>? serialNumber,
-    Expression<String>? status,
-    Expression<DateTime>? dateIn,
-    Expression<DateTime>? dateOut,
-    Expression<int>? inTransactionId,
-    Expression<int>? outTransactionId,
-    Expression<String>? notes,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (itemId != null) 'item_id': itemId,
-      if (serialNumber != null) 'serial_number': serialNumber,
-      if (status != null) 'status': status,
-      if (dateIn != null) 'date_in': dateIn,
-      if (dateOut != null) 'date_out': dateOut,
-      if (inTransactionId != null) 'in_transaction_id': inTransactionId,
-      if (outTransactionId != null) 'out_transaction_id': outTransactionId,
-      if (notes != null) 'notes': notes,
-    });
-  }
-
-  SerialNumbersCompanion copyWith(
-      {Value<int>? id,
-      Value<int>? itemId,
-      Value<String>? serialNumber,
-      Value<String>? status,
-      Value<DateTime>? dateIn,
-      Value<DateTime?>? dateOut,
-      Value<int?>? inTransactionId,
-      Value<int?>? outTransactionId,
-      Value<String>? notes}) {
-    return SerialNumbersCompanion(
-      id: id ?? this.id,
-      itemId: itemId ?? this.itemId,
-      serialNumber: serialNumber ?? this.serialNumber,
-      status: status ?? this.status,
-      dateIn: dateIn ?? this.dateIn,
-      dateOut: dateOut ?? this.dateOut,
-      inTransactionId: inTransactionId ?? this.inTransactionId,
-      outTransactionId: outTransactionId ?? this.outTransactionId,
-      notes: notes ?? this.notes,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (itemId.present) {
-      map['item_id'] = Variable<int>(itemId.value);
-    }
-    if (serialNumber.present) {
-      map['serial_number'] = Variable<String>(serialNumber.value);
-    }
-    if (status.present) {
-      map['status'] = Variable<String>(status.value);
-    }
-    if (dateIn.present) {
-      map['date_in'] = Variable<DateTime>(dateIn.value);
-    }
-    if (dateOut.present) {
-      map['date_out'] = Variable<DateTime>(dateOut.value);
-    }
-    if (inTransactionId.present) {
-      map['in_transaction_id'] = Variable<int>(inTransactionId.value);
-    }
-    if (outTransactionId.present) {
-      map['out_transaction_id'] = Variable<int>(outTransactionId.value);
-    }
-    if (notes.present) {
-      map['notes'] = Variable<String>(notes.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('SerialNumbersCompanion(')
-          ..write('id: $id, ')
-          ..write('itemId: $itemId, ')
-          ..write('serialNumber: $serialNumber, ')
-          ..write('status: $status, ')
-          ..write('dateIn: $dateIn, ')
-          ..write('dateOut: $dateOut, ')
-          ..write('inTransactionId: $inTransactionId, ')
-          ..write('outTransactionId: $outTransactionId, ')
-          ..write('notes: $notes')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $StockTransactionsTable extends StockTransactions
-    with TableInfo<$StockTransactionsTable, StockTransaction> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $StockTransactionsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
+  late final GeneratedColumn<String> fromStatus = GeneratedColumn<String>(
+      'from_status', aliasedName, false,
+      type: DriftSqlType.string,
       requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+      defaultValue: const Constant(''));
+  static const VerificationMeta _toStatusMeta =
+      const VerificationMeta('toStatus');
   @override
-  late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
-      'item_id', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES items (id) ON DELETE RESTRICT'));
-  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
-  @override
-  late final GeneratedColumn<int> userId = GeneratedColumn<int>(
-      'user_id', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES users (id) ON DELETE RESTRICT'));
-  static const VerificationMeta _typeMeta = const VerificationMeta('type');
-  @override
-  late final GeneratedColumn<String> type = GeneratedColumn<String>(
-      'type', aliasedName, false,
+  late final GeneratedColumn<String> toStatus = GeneratedColumn<String>(
+      'to_status', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _quantityMeta =
-      const VerificationMeta('quantity');
+  static const VerificationMeta _actorNameMeta =
+      const VerificationMeta('actorName');
   @override
-  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
-      'quantity', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _stockBeforeMeta =
-      const VerificationMeta('stockBefore');
-  @override
-  late final GeneratedColumn<int> stockBefore = GeneratedColumn<int>(
-      'stock_before', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _stockAfterMeta =
-      const VerificationMeta('stockAfter');
-  @override
-  late final GeneratedColumn<int> stockAfter = GeneratedColumn<int>(
-      'stock_after', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _transactionDateMeta =
-      const VerificationMeta('transactionDate');
-  @override
-  late final GeneratedColumn<DateTime> transactionDate =
-      GeneratedColumn<DateTime>('transaction_date', aliasedName, false,
-          type: DriftSqlType.dateTime, requiredDuringInsert: true);
-  static const VerificationMeta _unitPriceMeta =
-      const VerificationMeta('unitPrice');
-  @override
-  late final GeneratedColumn<int> unitPrice = GeneratedColumn<int>(
-      'unit_price', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
-  static const VerificationMeta _partyNameMeta =
-      const VerificationMeta('partyName');
-  @override
-  late final GeneratedColumn<String> partyName = GeneratedColumn<String>(
-      'party_name', aliasedName, false,
+  late final GeneratedColumn<String> actorName = GeneratedColumn<String>(
+      'actor_name', aliasedName, false,
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
-  static const VerificationMeta _outReasonMeta =
-      const VerificationMeta('outReason');
+  static const VerificationMeta _actorRoleMeta =
+      const VerificationMeta('actorRole');
   @override
-  late final GeneratedColumn<String> outReason = GeneratedColumn<String>(
-      'out_reason', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _serialNumbersJsonMeta =
-      const VerificationMeta('serialNumbersJson');
+  late final GeneratedColumn<String> actorRole = GeneratedColumn<String>(
+      'actor_role', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
-  late final GeneratedColumn<String> serialNumbersJson =
-      GeneratedColumn<String>('serial_numbers_json', aliasedName, false,
-          type: DriftSqlType.string,
-          requiredDuringInsert: false,
-          defaultValue: const Constant('[]'));
-  static const VerificationMeta _referenceTransactionIdMeta =
-      const VerificationMeta('referenceTransactionId');
-  @override
-  late final GeneratedColumn<int> referenceTransactionId = GeneratedColumn<int>(
-      'reference_transaction_id', aliasedName, true,
-      type: DriftSqlType.int, requiredDuringInsert: false);
-  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
-  @override
-  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
-      'notes', aliasedName, false,
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, false,
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
@@ -1952,109 +2057,72 @@ class $StockTransactionsTable extends StockTransactions
   @override
   List<GeneratedColumn> get $columns => [
         id,
-        itemId,
-        userId,
-        type,
-        quantity,
-        stockBefore,
-        stockAfter,
-        transactionDate,
-        unitPrice,
-        partyName,
-        outReason,
-        serialNumbersJson,
-        referenceTransactionId,
-        notes,
+        syncUuid,
+        serviceOrderUuid,
+        serviceCode,
+        fromStatus,
+        toStatus,
+        actorName,
+        actorRole,
+        note,
         createdAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'stock_transactions';
+  static const String $name = 'service_logs';
   @override
-  VerificationContext validateIntegrity(Insertable<StockTransaction> instance,
+  VerificationContext validateIntegrity(Insertable<ServiceLog> instance,
       {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
-    if (data.containsKey('item_id')) {
-      context.handle(_itemIdMeta,
-          itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta));
+    if (data.containsKey('sync_uuid')) {
+      context.handle(_syncUuidMeta,
+          syncUuid.isAcceptableOrUnknown(data['sync_uuid']!, _syncUuidMeta));
     } else if (isInserting) {
-      context.missing(_itemIdMeta);
+      context.missing(_syncUuidMeta);
     }
-    if (data.containsKey('user_id')) {
-      context.handle(_userIdMeta,
-          userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta));
+    if (data.containsKey('service_order_uuid')) {
+      context.handle(
+          _serviceOrderUuidMeta,
+          serviceOrderUuid.isAcceptableOrUnknown(
+              data['service_order_uuid']!, _serviceOrderUuidMeta));
     } else if (isInserting) {
-      context.missing(_userIdMeta);
+      context.missing(_serviceOrderUuidMeta);
     }
-    if (data.containsKey('type')) {
+    if (data.containsKey('service_code')) {
       context.handle(
-          _typeMeta, type.isAcceptableOrUnknown(data['type']!, _typeMeta));
+          _serviceCodeMeta,
+          serviceCode.isAcceptableOrUnknown(
+              data['service_code']!, _serviceCodeMeta));
+    }
+    if (data.containsKey('from_status')) {
+      context.handle(
+          _fromStatusMeta,
+          fromStatus.isAcceptableOrUnknown(
+              data['from_status']!, _fromStatusMeta));
+    }
+    if (data.containsKey('to_status')) {
+      context.handle(_toStatusMeta,
+          toStatus.isAcceptableOrUnknown(data['to_status']!, _toStatusMeta));
     } else if (isInserting) {
-      context.missing(_typeMeta);
+      context.missing(_toStatusMeta);
     }
-    if (data.containsKey('quantity')) {
-      context.handle(_quantityMeta,
-          quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta));
-    } else if (isInserting) {
-      context.missing(_quantityMeta);
+    if (data.containsKey('actor_name')) {
+      context.handle(_actorNameMeta,
+          actorName.isAcceptableOrUnknown(data['actor_name']!, _actorNameMeta));
     }
-    if (data.containsKey('stock_before')) {
+    if (data.containsKey('actor_role')) {
+      context.handle(_actorRoleMeta,
+          actorRole.isAcceptableOrUnknown(data['actor_role']!, _actorRoleMeta));
+    }
+    if (data.containsKey('note')) {
       context.handle(
-          _stockBeforeMeta,
-          stockBefore.isAcceptableOrUnknown(
-              data['stock_before']!, _stockBeforeMeta));
-    } else if (isInserting) {
-      context.missing(_stockBeforeMeta);
-    }
-    if (data.containsKey('stock_after')) {
-      context.handle(
-          _stockAfterMeta,
-          stockAfter.isAcceptableOrUnknown(
-              data['stock_after']!, _stockAfterMeta));
-    } else if (isInserting) {
-      context.missing(_stockAfterMeta);
-    }
-    if (data.containsKey('transaction_date')) {
-      context.handle(
-          _transactionDateMeta,
-          transactionDate.isAcceptableOrUnknown(
-              data['transaction_date']!, _transactionDateMeta));
-    } else if (isInserting) {
-      context.missing(_transactionDateMeta);
-    }
-    if (data.containsKey('unit_price')) {
-      context.handle(_unitPriceMeta,
-          unitPrice.isAcceptableOrUnknown(data['unit_price']!, _unitPriceMeta));
-    }
-    if (data.containsKey('party_name')) {
-      context.handle(_partyNameMeta,
-          partyName.isAcceptableOrUnknown(data['party_name']!, _partyNameMeta));
-    }
-    if (data.containsKey('out_reason')) {
-      context.handle(_outReasonMeta,
-          outReason.isAcceptableOrUnknown(data['out_reason']!, _outReasonMeta));
-    }
-    if (data.containsKey('serial_numbers_json')) {
-      context.handle(
-          _serialNumbersJsonMeta,
-          serialNumbersJson.isAcceptableOrUnknown(
-              data['serial_numbers_json']!, _serialNumbersJsonMeta));
-    }
-    if (data.containsKey('reference_transaction_id')) {
-      context.handle(
-          _referenceTransactionIdMeta,
-          referenceTransactionId.isAcceptableOrUnknown(
-              data['reference_transaction_id']!, _referenceTransactionIdMeta));
-    }
-    if (data.containsKey('notes')) {
-      context.handle(
-          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -2066,149 +2134,104 @@ class $StockTransactionsTable extends StockTransactions
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  StockTransaction map(Map<String, dynamic> data, {String? tablePrefix}) {
+  ServiceLog map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return StockTransaction(
+    return ServiceLog(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      itemId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}item_id'])!,
-      userId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}user_id'])!,
-      type: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}type'])!,
-      quantity: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}quantity'])!,
-      stockBefore: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}stock_before'])!,
-      stockAfter: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}stock_after'])!,
-      transactionDate: attachedDatabase.typeMapping.read(
-          DriftSqlType.dateTime, data['${effectivePrefix}transaction_date'])!,
-      unitPrice: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}unit_price'])!,
-      partyName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}party_name'])!,
-      outReason: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}out_reason']),
-      serialNumbersJson: attachedDatabase.typeMapping.read(
-          DriftSqlType.string, data['${effectivePrefix}serial_numbers_json'])!,
-      referenceTransactionId: attachedDatabase.typeMapping.read(
-          DriftSqlType.int, data['${effectivePrefix}reference_transaction_id']),
-      notes: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+      syncUuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}sync_uuid'])!,
+      serviceOrderUuid: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}service_order_uuid'])!,
+      serviceCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}service_code'])!,
+      fromStatus: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}from_status'])!,
+      toStatus: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}to_status'])!,
+      actorName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}actor_name'])!,
+      actorRole: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}actor_role'])!,
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
     );
   }
 
   @override
-  $StockTransactionsTable createAlias(String alias) {
-    return $StockTransactionsTable(attachedDatabase, alias);
+  $ServiceLogsTable createAlias(String alias) {
+    return $ServiceLogsTable(attachedDatabase, alias);
   }
 }
 
-class StockTransaction extends DataClass
-    implements Insertable<StockTransaction> {
+class ServiceLog extends DataClass implements Insertable<ServiceLog> {
   final int id;
-  final int itemId;
-  final int userId;
-  final String type;
-  final int quantity;
-  final int stockBefore;
-  final int stockAfter;
-  final DateTime transactionDate;
-  final int unitPrice;
-  final String partyName;
-  final String? outReason;
-  final String serialNumbersJson;
-  final int? referenceTransactionId;
-  final String notes;
+  final String syncUuid;
+  final String serviceOrderUuid;
+  final String serviceCode;
+  final String fromStatus;
+  final String toStatus;
+  final String actorName;
+  final String actorRole;
+  final String note;
   final DateTime createdAt;
-  const StockTransaction(
+  const ServiceLog(
       {required this.id,
-      required this.itemId,
-      required this.userId,
-      required this.type,
-      required this.quantity,
-      required this.stockBefore,
-      required this.stockAfter,
-      required this.transactionDate,
-      required this.unitPrice,
-      required this.partyName,
-      this.outReason,
-      required this.serialNumbersJson,
-      this.referenceTransactionId,
-      required this.notes,
+      required this.syncUuid,
+      required this.serviceOrderUuid,
+      required this.serviceCode,
+      required this.fromStatus,
+      required this.toStatus,
+      required this.actorName,
+      required this.actorRole,
+      required this.note,
       required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['item_id'] = Variable<int>(itemId);
-    map['user_id'] = Variable<int>(userId);
-    map['type'] = Variable<String>(type);
-    map['quantity'] = Variable<int>(quantity);
-    map['stock_before'] = Variable<int>(stockBefore);
-    map['stock_after'] = Variable<int>(stockAfter);
-    map['transaction_date'] = Variable<DateTime>(transactionDate);
-    map['unit_price'] = Variable<int>(unitPrice);
-    map['party_name'] = Variable<String>(partyName);
-    if (!nullToAbsent || outReason != null) {
-      map['out_reason'] = Variable<String>(outReason);
-    }
-    map['serial_numbers_json'] = Variable<String>(serialNumbersJson);
-    if (!nullToAbsent || referenceTransactionId != null) {
-      map['reference_transaction_id'] = Variable<int>(referenceTransactionId);
-    }
-    map['notes'] = Variable<String>(notes);
+    map['sync_uuid'] = Variable<String>(syncUuid);
+    map['service_order_uuid'] = Variable<String>(serviceOrderUuid);
+    map['service_code'] = Variable<String>(serviceCode);
+    map['from_status'] = Variable<String>(fromStatus);
+    map['to_status'] = Variable<String>(toStatus);
+    map['actor_name'] = Variable<String>(actorName);
+    map['actor_role'] = Variable<String>(actorRole);
+    map['note'] = Variable<String>(note);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
 
-  StockTransactionsCompanion toCompanion(bool nullToAbsent) {
-    return StockTransactionsCompanion(
+  ServiceLogsCompanion toCompanion(bool nullToAbsent) {
+    return ServiceLogsCompanion(
       id: Value(id),
-      itemId: Value(itemId),
-      userId: Value(userId),
-      type: Value(type),
-      quantity: Value(quantity),
-      stockBefore: Value(stockBefore),
-      stockAfter: Value(stockAfter),
-      transactionDate: Value(transactionDate),
-      unitPrice: Value(unitPrice),
-      partyName: Value(partyName),
-      outReason: outReason == null && nullToAbsent
-          ? const Value.absent()
-          : Value(outReason),
-      serialNumbersJson: Value(serialNumbersJson),
-      referenceTransactionId: referenceTransactionId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(referenceTransactionId),
-      notes: Value(notes),
+      syncUuid: Value(syncUuid),
+      serviceOrderUuid: Value(serviceOrderUuid),
+      serviceCode: Value(serviceCode),
+      fromStatus: Value(fromStatus),
+      toStatus: Value(toStatus),
+      actorName: Value(actorName),
+      actorRole: Value(actorRole),
+      note: Value(note),
       createdAt: Value(createdAt),
     );
   }
 
-  factory StockTransaction.fromJson(Map<String, dynamic> json,
+  factory ServiceLog.fromJson(Map<String, dynamic> json,
       {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return StockTransaction(
+    return ServiceLog(
       id: serializer.fromJson<int>(json['id']),
-      itemId: serializer.fromJson<int>(json['itemId']),
-      userId: serializer.fromJson<int>(json['userId']),
-      type: serializer.fromJson<String>(json['type']),
-      quantity: serializer.fromJson<int>(json['quantity']),
-      stockBefore: serializer.fromJson<int>(json['stockBefore']),
-      stockAfter: serializer.fromJson<int>(json['stockAfter']),
-      transactionDate: serializer.fromJson<DateTime>(json['transactionDate']),
-      unitPrice: serializer.fromJson<int>(json['unitPrice']),
-      partyName: serializer.fromJson<String>(json['partyName']),
-      outReason: serializer.fromJson<String?>(json['outReason']),
-      serialNumbersJson: serializer.fromJson<String>(json['serialNumbersJson']),
-      referenceTransactionId:
-          serializer.fromJson<int?>(json['referenceTransactionId']),
-      notes: serializer.fromJson<String>(json['notes']),
+      syncUuid: serializer.fromJson<String>(json['syncUuid']),
+      serviceOrderUuid: serializer.fromJson<String>(json['serviceOrderUuid']),
+      serviceCode: serializer.fromJson<String>(json['serviceCode']),
+      fromStatus: serializer.fromJson<String>(json['fromStatus']),
+      toStatus: serializer.fromJson<String>(json['toStatus']),
+      actorName: serializer.fromJson<String>(json['actorName']),
+      actorRole: serializer.fromJson<String>(json['actorRole']),
+      note: serializer.fromJson<String>(json['note']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2217,271 +2240,180 @@ class StockTransaction extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'itemId': serializer.toJson<int>(itemId),
-      'userId': serializer.toJson<int>(userId),
-      'type': serializer.toJson<String>(type),
-      'quantity': serializer.toJson<int>(quantity),
-      'stockBefore': serializer.toJson<int>(stockBefore),
-      'stockAfter': serializer.toJson<int>(stockAfter),
-      'transactionDate': serializer.toJson<DateTime>(transactionDate),
-      'unitPrice': serializer.toJson<int>(unitPrice),
-      'partyName': serializer.toJson<String>(partyName),
-      'outReason': serializer.toJson<String?>(outReason),
-      'serialNumbersJson': serializer.toJson<String>(serialNumbersJson),
-      'referenceTransactionId': serializer.toJson<int?>(referenceTransactionId),
-      'notes': serializer.toJson<String>(notes),
+      'syncUuid': serializer.toJson<String>(syncUuid),
+      'serviceOrderUuid': serializer.toJson<String>(serviceOrderUuid),
+      'serviceCode': serializer.toJson<String>(serviceCode),
+      'fromStatus': serializer.toJson<String>(fromStatus),
+      'toStatus': serializer.toJson<String>(toStatus),
+      'actorName': serializer.toJson<String>(actorName),
+      'actorRole': serializer.toJson<String>(actorRole),
+      'note': serializer.toJson<String>(note),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
 
-  StockTransaction copyWith(
+  ServiceLog copyWith(
           {int? id,
-          int? itemId,
-          int? userId,
-          String? type,
-          int? quantity,
-          int? stockBefore,
-          int? stockAfter,
-          DateTime? transactionDate,
-          int? unitPrice,
-          String? partyName,
-          Value<String?> outReason = const Value.absent(),
-          String? serialNumbersJson,
-          Value<int?> referenceTransactionId = const Value.absent(),
-          String? notes,
+          String? syncUuid,
+          String? serviceOrderUuid,
+          String? serviceCode,
+          String? fromStatus,
+          String? toStatus,
+          String? actorName,
+          String? actorRole,
+          String? note,
           DateTime? createdAt}) =>
-      StockTransaction(
+      ServiceLog(
         id: id ?? this.id,
-        itemId: itemId ?? this.itemId,
-        userId: userId ?? this.userId,
-        type: type ?? this.type,
-        quantity: quantity ?? this.quantity,
-        stockBefore: stockBefore ?? this.stockBefore,
-        stockAfter: stockAfter ?? this.stockAfter,
-        transactionDate: transactionDate ?? this.transactionDate,
-        unitPrice: unitPrice ?? this.unitPrice,
-        partyName: partyName ?? this.partyName,
-        outReason: outReason.present ? outReason.value : this.outReason,
-        serialNumbersJson: serialNumbersJson ?? this.serialNumbersJson,
-        referenceTransactionId: referenceTransactionId.present
-            ? referenceTransactionId.value
-            : this.referenceTransactionId,
-        notes: notes ?? this.notes,
+        syncUuid: syncUuid ?? this.syncUuid,
+        serviceOrderUuid: serviceOrderUuid ?? this.serviceOrderUuid,
+        serviceCode: serviceCode ?? this.serviceCode,
+        fromStatus: fromStatus ?? this.fromStatus,
+        toStatus: toStatus ?? this.toStatus,
+        actorName: actorName ?? this.actorName,
+        actorRole: actorRole ?? this.actorRole,
+        note: note ?? this.note,
         createdAt: createdAt ?? this.createdAt,
       );
-  StockTransaction copyWithCompanion(StockTransactionsCompanion data) {
-    return StockTransaction(
+  ServiceLog copyWithCompanion(ServiceLogsCompanion data) {
+    return ServiceLog(
       id: data.id.present ? data.id.value : this.id,
-      itemId: data.itemId.present ? data.itemId.value : this.itemId,
-      userId: data.userId.present ? data.userId.value : this.userId,
-      type: data.type.present ? data.type.value : this.type,
-      quantity: data.quantity.present ? data.quantity.value : this.quantity,
-      stockBefore:
-          data.stockBefore.present ? data.stockBefore.value : this.stockBefore,
-      stockAfter:
-          data.stockAfter.present ? data.stockAfter.value : this.stockAfter,
-      transactionDate: data.transactionDate.present
-          ? data.transactionDate.value
-          : this.transactionDate,
-      unitPrice: data.unitPrice.present ? data.unitPrice.value : this.unitPrice,
-      partyName: data.partyName.present ? data.partyName.value : this.partyName,
-      outReason: data.outReason.present ? data.outReason.value : this.outReason,
-      serialNumbersJson: data.serialNumbersJson.present
-          ? data.serialNumbersJson.value
-          : this.serialNumbersJson,
-      referenceTransactionId: data.referenceTransactionId.present
-          ? data.referenceTransactionId.value
-          : this.referenceTransactionId,
-      notes: data.notes.present ? data.notes.value : this.notes,
+      syncUuid: data.syncUuid.present ? data.syncUuid.value : this.syncUuid,
+      serviceOrderUuid: data.serviceOrderUuid.present
+          ? data.serviceOrderUuid.value
+          : this.serviceOrderUuid,
+      serviceCode:
+          data.serviceCode.present ? data.serviceCode.value : this.serviceCode,
+      fromStatus:
+          data.fromStatus.present ? data.fromStatus.value : this.fromStatus,
+      toStatus: data.toStatus.present ? data.toStatus.value : this.toStatus,
+      actorName: data.actorName.present ? data.actorName.value : this.actorName,
+      actorRole: data.actorRole.present ? data.actorRole.value : this.actorRole,
+      note: data.note.present ? data.note.value : this.note,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
 
   @override
   String toString() {
-    return (StringBuffer('StockTransaction(')
+    return (StringBuffer('ServiceLog(')
           ..write('id: $id, ')
-          ..write('itemId: $itemId, ')
-          ..write('userId: $userId, ')
-          ..write('type: $type, ')
-          ..write('quantity: $quantity, ')
-          ..write('stockBefore: $stockBefore, ')
-          ..write('stockAfter: $stockAfter, ')
-          ..write('transactionDate: $transactionDate, ')
-          ..write('unitPrice: $unitPrice, ')
-          ..write('partyName: $partyName, ')
-          ..write('outReason: $outReason, ')
-          ..write('serialNumbersJson: $serialNumbersJson, ')
-          ..write('referenceTransactionId: $referenceTransactionId, ')
-          ..write('notes: $notes, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('serviceOrderUuid: $serviceOrderUuid, ')
+          ..write('serviceCode: $serviceCode, ')
+          ..write('fromStatus: $fromStatus, ')
+          ..write('toStatus: $toStatus, ')
+          ..write('actorName: $actorName, ')
+          ..write('actorRole: $actorRole, ')
+          ..write('note: $note, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-      id,
-      itemId,
-      userId,
-      type,
-      quantity,
-      stockBefore,
-      stockAfter,
-      transactionDate,
-      unitPrice,
-      partyName,
-      outReason,
-      serialNumbersJson,
-      referenceTransactionId,
-      notes,
-      createdAt);
+  int get hashCode => Object.hash(id, syncUuid, serviceOrderUuid, serviceCode,
+      fromStatus, toStatus, actorName, actorRole, note, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is StockTransaction &&
+      (other is ServiceLog &&
           other.id == this.id &&
-          other.itemId == this.itemId &&
-          other.userId == this.userId &&
-          other.type == this.type &&
-          other.quantity == this.quantity &&
-          other.stockBefore == this.stockBefore &&
-          other.stockAfter == this.stockAfter &&
-          other.transactionDate == this.transactionDate &&
-          other.unitPrice == this.unitPrice &&
-          other.partyName == this.partyName &&
-          other.outReason == this.outReason &&
-          other.serialNumbersJson == this.serialNumbersJson &&
-          other.referenceTransactionId == this.referenceTransactionId &&
-          other.notes == this.notes &&
+          other.syncUuid == this.syncUuid &&
+          other.serviceOrderUuid == this.serviceOrderUuid &&
+          other.serviceCode == this.serviceCode &&
+          other.fromStatus == this.fromStatus &&
+          other.toStatus == this.toStatus &&
+          other.actorName == this.actorName &&
+          other.actorRole == this.actorRole &&
+          other.note == this.note &&
           other.createdAt == this.createdAt);
 }
 
-class StockTransactionsCompanion extends UpdateCompanion<StockTransaction> {
+class ServiceLogsCompanion extends UpdateCompanion<ServiceLog> {
   final Value<int> id;
-  final Value<int> itemId;
-  final Value<int> userId;
-  final Value<String> type;
-  final Value<int> quantity;
-  final Value<int> stockBefore;
-  final Value<int> stockAfter;
-  final Value<DateTime> transactionDate;
-  final Value<int> unitPrice;
-  final Value<String> partyName;
-  final Value<String?> outReason;
-  final Value<String> serialNumbersJson;
-  final Value<int?> referenceTransactionId;
-  final Value<String> notes;
+  final Value<String> syncUuid;
+  final Value<String> serviceOrderUuid;
+  final Value<String> serviceCode;
+  final Value<String> fromStatus;
+  final Value<String> toStatus;
+  final Value<String> actorName;
+  final Value<String> actorRole;
+  final Value<String> note;
   final Value<DateTime> createdAt;
-  const StockTransactionsCompanion({
+  const ServiceLogsCompanion({
     this.id = const Value.absent(),
-    this.itemId = const Value.absent(),
-    this.userId = const Value.absent(),
-    this.type = const Value.absent(),
-    this.quantity = const Value.absent(),
-    this.stockBefore = const Value.absent(),
-    this.stockAfter = const Value.absent(),
-    this.transactionDate = const Value.absent(),
-    this.unitPrice = const Value.absent(),
-    this.partyName = const Value.absent(),
-    this.outReason = const Value.absent(),
-    this.serialNumbersJson = const Value.absent(),
-    this.referenceTransactionId = const Value.absent(),
-    this.notes = const Value.absent(),
+    this.syncUuid = const Value.absent(),
+    this.serviceOrderUuid = const Value.absent(),
+    this.serviceCode = const Value.absent(),
+    this.fromStatus = const Value.absent(),
+    this.toStatus = const Value.absent(),
+    this.actorName = const Value.absent(),
+    this.actorRole = const Value.absent(),
+    this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
-  StockTransactionsCompanion.insert({
+  ServiceLogsCompanion.insert({
     this.id = const Value.absent(),
-    required int itemId,
-    required int userId,
-    required String type,
-    required int quantity,
-    required int stockBefore,
-    required int stockAfter,
-    required DateTime transactionDate,
-    this.unitPrice = const Value.absent(),
-    this.partyName = const Value.absent(),
-    this.outReason = const Value.absent(),
-    this.serialNumbersJson = const Value.absent(),
-    this.referenceTransactionId = const Value.absent(),
-    this.notes = const Value.absent(),
+    required String syncUuid,
+    required String serviceOrderUuid,
+    this.serviceCode = const Value.absent(),
+    this.fromStatus = const Value.absent(),
+    required String toStatus,
+    this.actorName = const Value.absent(),
+    this.actorRole = const Value.absent(),
+    this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
-  })  : itemId = Value(itemId),
-        userId = Value(userId),
-        type = Value(type),
-        quantity = Value(quantity),
-        stockBefore = Value(stockBefore),
-        stockAfter = Value(stockAfter),
-        transactionDate = Value(transactionDate);
-  static Insertable<StockTransaction> custom({
+  })  : syncUuid = Value(syncUuid),
+        serviceOrderUuid = Value(serviceOrderUuid),
+        toStatus = Value(toStatus);
+  static Insertable<ServiceLog> custom({
     Expression<int>? id,
-    Expression<int>? itemId,
-    Expression<int>? userId,
-    Expression<String>? type,
-    Expression<int>? quantity,
-    Expression<int>? stockBefore,
-    Expression<int>? stockAfter,
-    Expression<DateTime>? transactionDate,
-    Expression<int>? unitPrice,
-    Expression<String>? partyName,
-    Expression<String>? outReason,
-    Expression<String>? serialNumbersJson,
-    Expression<int>? referenceTransactionId,
-    Expression<String>? notes,
+    Expression<String>? syncUuid,
+    Expression<String>? serviceOrderUuid,
+    Expression<String>? serviceCode,
+    Expression<String>? fromStatus,
+    Expression<String>? toStatus,
+    Expression<String>? actorName,
+    Expression<String>? actorRole,
+    Expression<String>? note,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (itemId != null) 'item_id': itemId,
-      if (userId != null) 'user_id': userId,
-      if (type != null) 'type': type,
-      if (quantity != null) 'quantity': quantity,
-      if (stockBefore != null) 'stock_before': stockBefore,
-      if (stockAfter != null) 'stock_after': stockAfter,
-      if (transactionDate != null) 'transaction_date': transactionDate,
-      if (unitPrice != null) 'unit_price': unitPrice,
-      if (partyName != null) 'party_name': partyName,
-      if (outReason != null) 'out_reason': outReason,
-      if (serialNumbersJson != null) 'serial_numbers_json': serialNumbersJson,
-      if (referenceTransactionId != null)
-        'reference_transaction_id': referenceTransactionId,
-      if (notes != null) 'notes': notes,
+      if (syncUuid != null) 'sync_uuid': syncUuid,
+      if (serviceOrderUuid != null) 'service_order_uuid': serviceOrderUuid,
+      if (serviceCode != null) 'service_code': serviceCode,
+      if (fromStatus != null) 'from_status': fromStatus,
+      if (toStatus != null) 'to_status': toStatus,
+      if (actorName != null) 'actor_name': actorName,
+      if (actorRole != null) 'actor_role': actorRole,
+      if (note != null) 'note': note,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
 
-  StockTransactionsCompanion copyWith(
+  ServiceLogsCompanion copyWith(
       {Value<int>? id,
-      Value<int>? itemId,
-      Value<int>? userId,
-      Value<String>? type,
-      Value<int>? quantity,
-      Value<int>? stockBefore,
-      Value<int>? stockAfter,
-      Value<DateTime>? transactionDate,
-      Value<int>? unitPrice,
-      Value<String>? partyName,
-      Value<String?>? outReason,
-      Value<String>? serialNumbersJson,
-      Value<int?>? referenceTransactionId,
-      Value<String>? notes,
+      Value<String>? syncUuid,
+      Value<String>? serviceOrderUuid,
+      Value<String>? serviceCode,
+      Value<String>? fromStatus,
+      Value<String>? toStatus,
+      Value<String>? actorName,
+      Value<String>? actorRole,
+      Value<String>? note,
       Value<DateTime>? createdAt}) {
-    return StockTransactionsCompanion(
+    return ServiceLogsCompanion(
       id: id ?? this.id,
-      itemId: itemId ?? this.itemId,
-      userId: userId ?? this.userId,
-      type: type ?? this.type,
-      quantity: quantity ?? this.quantity,
-      stockBefore: stockBefore ?? this.stockBefore,
-      stockAfter: stockAfter ?? this.stockAfter,
-      transactionDate: transactionDate ?? this.transactionDate,
-      unitPrice: unitPrice ?? this.unitPrice,
-      partyName: partyName ?? this.partyName,
-      outReason: outReason ?? this.outReason,
-      serialNumbersJson: serialNumbersJson ?? this.serialNumbersJson,
-      referenceTransactionId:
-          referenceTransactionId ?? this.referenceTransactionId,
-      notes: notes ?? this.notes,
+      syncUuid: syncUuid ?? this.syncUuid,
+      serviceOrderUuid: serviceOrderUuid ?? this.serviceOrderUuid,
+      serviceCode: serviceCode ?? this.serviceCode,
+      fromStatus: fromStatus ?? this.fromStatus,
+      toStatus: toStatus ?? this.toStatus,
+      actorName: actorName ?? this.actorName,
+      actorRole: actorRole ?? this.actorRole,
+      note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -2492,45 +2424,29 @@ class StockTransactionsCompanion extends UpdateCompanion<StockTransaction> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
-    if (itemId.present) {
-      map['item_id'] = Variable<int>(itemId.value);
+    if (syncUuid.present) {
+      map['sync_uuid'] = Variable<String>(syncUuid.value);
     }
-    if (userId.present) {
-      map['user_id'] = Variable<int>(userId.value);
+    if (serviceOrderUuid.present) {
+      map['service_order_uuid'] = Variable<String>(serviceOrderUuid.value);
     }
-    if (type.present) {
-      map['type'] = Variable<String>(type.value);
+    if (serviceCode.present) {
+      map['service_code'] = Variable<String>(serviceCode.value);
     }
-    if (quantity.present) {
-      map['quantity'] = Variable<int>(quantity.value);
+    if (fromStatus.present) {
+      map['from_status'] = Variable<String>(fromStatus.value);
     }
-    if (stockBefore.present) {
-      map['stock_before'] = Variable<int>(stockBefore.value);
+    if (toStatus.present) {
+      map['to_status'] = Variable<String>(toStatus.value);
     }
-    if (stockAfter.present) {
-      map['stock_after'] = Variable<int>(stockAfter.value);
+    if (actorName.present) {
+      map['actor_name'] = Variable<String>(actorName.value);
     }
-    if (transactionDate.present) {
-      map['transaction_date'] = Variable<DateTime>(transactionDate.value);
+    if (actorRole.present) {
+      map['actor_role'] = Variable<String>(actorRole.value);
     }
-    if (unitPrice.present) {
-      map['unit_price'] = Variable<int>(unitPrice.value);
-    }
-    if (partyName.present) {
-      map['party_name'] = Variable<String>(partyName.value);
-    }
-    if (outReason.present) {
-      map['out_reason'] = Variable<String>(outReason.value);
-    }
-    if (serialNumbersJson.present) {
-      map['serial_numbers_json'] = Variable<String>(serialNumbersJson.value);
-    }
-    if (referenceTransactionId.present) {
-      map['reference_transaction_id'] =
-          Variable<int>(referenceTransactionId.value);
-    }
-    if (notes.present) {
-      map['notes'] = Variable<String>(notes.value);
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -2540,21 +2456,16 @@ class StockTransactionsCompanion extends UpdateCompanion<StockTransaction> {
 
   @override
   String toString() {
-    return (StringBuffer('StockTransactionsCompanion(')
+    return (StringBuffer('ServiceLogsCompanion(')
           ..write('id: $id, ')
-          ..write('itemId: $itemId, ')
-          ..write('userId: $userId, ')
-          ..write('type: $type, ')
-          ..write('quantity: $quantity, ')
-          ..write('stockBefore: $stockBefore, ')
-          ..write('stockAfter: $stockAfter, ')
-          ..write('transactionDate: $transactionDate, ')
-          ..write('unitPrice: $unitPrice, ')
-          ..write('partyName: $partyName, ')
-          ..write('outReason: $outReason, ')
-          ..write('serialNumbersJson: $serialNumbersJson, ')
-          ..write('referenceTransactionId: $referenceTransactionId, ')
-          ..write('notes: $notes, ')
+          ..write('syncUuid: $syncUuid, ')
+          ..write('serviceOrderUuid: $serviceOrderUuid, ')
+          ..write('serviceCode: $serviceCode, ')
+          ..write('fromStatus: $fromStatus, ')
+          ..write('toStatus: $toStatus, ')
+          ..write('actorName: $actorName, ')
+          ..write('actorRole: $actorRole, ')
+          ..write('note: $note, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2565,16 +2476,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $UsersTable users = $UsersTable(this);
-  late final $ItemsTable items = $ItemsTable(this);
-  late final $SerialNumbersTable serialNumbers = $SerialNumbersTable(this);
-  late final $StockTransactionsTable stockTransactions =
-      $StockTransactionsTable(this);
+  late final $ServiceOrdersTable serviceOrders = $ServiceOrdersTable(this);
+  late final $ServiceLogsTable serviceLogs = $ServiceLogsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities =>
-      [users, items, serialNumbers, stockTransactions];
+      [users, serviceOrders, serviceLogs];
 }
 
 typedef $$UsersTableCreateCompanionBuilder = UsersCompanion Function({
@@ -2593,27 +2502,6 @@ typedef $$UsersTableUpdateCompanionBuilder = UsersCompanion Function({
   Value<bool> isActive,
   Value<DateTime> createdAt,
 });
-
-final class $$UsersTableReferences
-    extends BaseReferences<_$AppDatabase, $UsersTable, User> {
-  $$UsersTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static MultiTypedResultKey<$StockTransactionsTable, List<StockTransaction>>
-      _stockTransactionsRefsTable(_$AppDatabase db) =>
-          MultiTypedResultKey.fromTable(db.stockTransactions,
-              aliasName: 'users__id__stock_transactions__user_id');
-
-  $$StockTransactionsTableProcessedTableManager get stockTransactionsRefs {
-    final manager =
-        $$StockTransactionsTableTableManager($_db, $_db.stockTransactions)
-            .filter((f) => f.userId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache =
-        $_typedResult.readTableOrNull(_stockTransactionsRefsTable($_db));
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
-  }
-}
 
 class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
   $$UsersTableFilterComposer({
@@ -2640,27 +2528,6 @@ class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
-
-  Expression<bool> stockTransactionsRefs(
-      Expression<bool> Function($$StockTransactionsTableFilterComposer f) f) {
-    final $$StockTransactionsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.stockTransactions,
-        getReferencedColumn: (t) => t.userId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$StockTransactionsTableFilterComposer(
-              $db: $db,
-              $table: $db.stockTransactions,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
 }
 
 class $$UsersTableOrderingComposer
@@ -2717,28 +2584,6 @@ class $$UsersTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  Expression<T> stockTransactionsRefs<T extends Object>(
-      Expression<T> Function($$StockTransactionsTableAnnotationComposer a) f) {
-    final $$StockTransactionsTableAnnotationComposer composer =
-        $composerBuilder(
-            composer: this,
-            getCurrentColumn: (t) => t.id,
-            referencedTable: $db.stockTransactions,
-            getReferencedColumn: (t) => t.userId,
-            builder: (joinBuilder,
-                    {$addJoinBuilderToRootComposer,
-                    $removeJoinBuilderFromRootComposer}) =>
-                $$StockTransactionsTableAnnotationComposer(
-                  $db: $db,
-                  $table: $db.stockTransactions,
-                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-                  joinBuilder: joinBuilder,
-                  $removeJoinBuilderFromRootComposer:
-                      $removeJoinBuilderFromRootComposer,
-                ));
-    return f(composer);
-  }
 }
 
 class $$UsersTableTableManager extends RootTableManager<
@@ -2750,9 +2595,9 @@ class $$UsersTableTableManager extends RootTableManager<
     $$UsersTableAnnotationComposer,
     $$UsersTableCreateCompanionBuilder,
     $$UsersTableUpdateCompanionBuilder,
-    (User, $$UsersTableReferences),
+    (User, BaseReferences<_$AppDatabase, $UsersTable, User>),
     User,
-    PrefetchHooks Function({bool stockTransactionsRefs})> {
+    PrefetchHooks Function()> {
   $$UsersTableTableManager(_$AppDatabase db, $UsersTable table)
       : super(TableManagerState(
           db: db,
@@ -2798,34 +2643,11 @@ class $$UsersTableTableManager extends RootTableManager<
           withReferenceMapper: (p0) => p0
               .map((e) => (
                     e.readTable<$UsersTable, User>(table),
-                    $$UsersTableReferences(db, table, e)
+                    BaseReferences<_$AppDatabase, $UsersTable, User>(
+                        db, table, e)
                   ))
               .toList(),
-          prefetchHooksCallback: ({stockTransactionsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (stockTransactionsRefs) db.stockTransactions
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (stockTransactionsRefs)
-                    await $_getPrefetchedDataByColumns<User, $UsersTable,
-                            StockTransaction, $StockTransactionsTable>(
-                        currentTable: table,
-                        referencedTable: $$UsersTableReferences
-                            ._stockTransactionsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$UsersTableReferences(db, table, p0)
-                                .stockTransactionsRefs,
-                        currentColumn: 'id',
-                        referencedColumn: 'user_id',
-                        typedResults: items)
-                ];
-              },
-            );
-          },
+          prefetchHooksCallback: null,
         ));
 }
 
@@ -2838,97 +2660,91 @@ typedef $$UsersTableProcessedTableManager = ProcessedTableManager<
     $$UsersTableAnnotationComposer,
     $$UsersTableCreateCompanionBuilder,
     $$UsersTableUpdateCompanionBuilder,
-    (User, $$UsersTableReferences),
+    (User, BaseReferences<_$AppDatabase, $UsersTable, User>),
     User,
-    PrefetchHooks Function({bool stockTransactionsRefs})>;
-typedef $$ItemsTableCreateCompanionBuilder = ItemsCompanion Function({
+    PrefetchHooks Function()>;
+typedef $$ServiceOrdersTableCreateCompanionBuilder = ServiceOrdersCompanion
+    Function({
   Value<int> id,
-  required String barcode,
-  required String name,
-  required String category,
-  Value<String> brand,
-  Value<String> modelType,
-  Value<String> specProcessor,
-  Value<String> specRam,
-  Value<String> specStorage,
-  Value<String> specOther,
-  required String condition,
-  required DateTime entryDate,
-  Value<DateTime?> expiryDate,
-  Value<int> purchasePrice,
-  Value<int> salePrice,
-  Value<int> stock,
-  Value<int> minStock,
-  Value<String> supplier,
-  Value<String> rackLocation,
-  Value<String?> photoPath,
+  required String syncUuid,
+  required String serviceCode,
+  required String customerName,
+  Value<String> customerPhone,
+  required String deviceType,
+  required String brandModel,
+  Value<String> serialNumber,
+  Value<String> accessories,
+  Value<String> physicalCondition,
+  required String complaint,
+  Value<String> diagnosis,
+  Value<String> repairAction,
+  Value<String> status,
+  Value<String> cancelReason,
+  Value<String> cancelNote,
+  Value<int> estimatedCost,
+  Value<int> finalCost,
+  Value<int> internalCost,
+  Value<String> paymentMethod,
+  Value<String> technicianName,
+  Value<String> receivedByName,
+  Value<String> pickedUpBy,
   Value<String> notes,
+  required DateTime receivedAt,
+  Value<DateTime?> checkStartedAt,
+  Value<DateTime?> checkAlarmAt,
+  Value<DateTime?> checkFollowupAt,
+  Value<DateTime?> workStartedAt,
+  Value<DateTime?> workDeadlineAt,
+  Value<DateTime?> completedAt,
+  Value<DateTime?> pickupDeadlineAt,
+  Value<DateTime?> pickedUpAt,
+  Value<DateTime?> cancelledAt,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
 });
-typedef $$ItemsTableUpdateCompanionBuilder = ItemsCompanion Function({
+typedef $$ServiceOrdersTableUpdateCompanionBuilder = ServiceOrdersCompanion
+    Function({
   Value<int> id,
-  Value<String> barcode,
-  Value<String> name,
-  Value<String> category,
-  Value<String> brand,
-  Value<String> modelType,
-  Value<String> specProcessor,
-  Value<String> specRam,
-  Value<String> specStorage,
-  Value<String> specOther,
-  Value<String> condition,
-  Value<DateTime> entryDate,
-  Value<DateTime?> expiryDate,
-  Value<int> purchasePrice,
-  Value<int> salePrice,
-  Value<int> stock,
-  Value<int> minStock,
-  Value<String> supplier,
-  Value<String> rackLocation,
-  Value<String?> photoPath,
+  Value<String> syncUuid,
+  Value<String> serviceCode,
+  Value<String> customerName,
+  Value<String> customerPhone,
+  Value<String> deviceType,
+  Value<String> brandModel,
+  Value<String> serialNumber,
+  Value<String> accessories,
+  Value<String> physicalCondition,
+  Value<String> complaint,
+  Value<String> diagnosis,
+  Value<String> repairAction,
+  Value<String> status,
+  Value<String> cancelReason,
+  Value<String> cancelNote,
+  Value<int> estimatedCost,
+  Value<int> finalCost,
+  Value<int> internalCost,
+  Value<String> paymentMethod,
+  Value<String> technicianName,
+  Value<String> receivedByName,
+  Value<String> pickedUpBy,
   Value<String> notes,
+  Value<DateTime> receivedAt,
+  Value<DateTime?> checkStartedAt,
+  Value<DateTime?> checkAlarmAt,
+  Value<DateTime?> checkFollowupAt,
+  Value<DateTime?> workStartedAt,
+  Value<DateTime?> workDeadlineAt,
+  Value<DateTime?> completedAt,
+  Value<DateTime?> pickupDeadlineAt,
+  Value<DateTime?> pickedUpAt,
+  Value<DateTime?> cancelledAt,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
 });
 
-final class $$ItemsTableReferences
-    extends BaseReferences<_$AppDatabase, $ItemsTable, Item> {
-  $$ItemsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static MultiTypedResultKey<$SerialNumbersTable, List<SerialNumber>>
-      _serialNumbersRefsTable(_$AppDatabase db) =>
-          MultiTypedResultKey.fromTable(db.serialNumbers,
-              aliasName: 'items__id__serial_numbers__item_id');
-
-  $$SerialNumbersTableProcessedTableManager get serialNumbersRefs {
-    final manager = $$SerialNumbersTableTableManager($_db, $_db.serialNumbers)
-        .filter((f) => f.itemId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_serialNumbersRefsTable($_db));
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
-  }
-
-  static MultiTypedResultKey<$StockTransactionsTable, List<StockTransaction>>
-      _stockTransactionsRefsTable(_$AppDatabase db) =>
-          MultiTypedResultKey.fromTable(db.stockTransactions,
-              aliasName: 'items__id__stock_transactions__item_id');
-
-  $$StockTransactionsTableProcessedTableManager get stockTransactionsRefs {
-    final manager =
-        $$StockTransactionsTableTableManager($_db, $_db.stockTransactions)
-            .filter((f) => f.itemId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache =
-        $_typedResult.readTableOrNull(_stockTransactionsRefsTable($_db));
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: cache));
-  }
-}
-
-class $$ItemsTableFilterComposer extends Composer<_$AppDatabase, $ItemsTable> {
-  $$ItemsTableFilterComposer({
+class $$ServiceOrdersTableFilterComposer
+    extends Composer<_$AppDatabase, $ServiceOrdersTable> {
+  $$ServiceOrdersTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -2938,118 +2754,122 @@ class $$ItemsTableFilterComposer extends Composer<_$AppDatabase, $ItemsTable> {
   ColumnFilters<int> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get barcode => $composableBuilder(
-      column: $table.barcode, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+      column: $table.syncUuid, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get serviceCode => $composableBuilder(
+      column: $table.serviceCode, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get category => $composableBuilder(
-      column: $table.category, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get customerName => $composableBuilder(
+      column: $table.customerName, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get brand => $composableBuilder(
-      column: $table.brand, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get customerPhone => $composableBuilder(
+      column: $table.customerPhone, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get modelType => $composableBuilder(
-      column: $table.modelType, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get deviceType => $composableBuilder(
+      column: $table.deviceType, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get specProcessor => $composableBuilder(
-      column: $table.specProcessor, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get brandModel => $composableBuilder(
+      column: $table.brandModel, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get specRam => $composableBuilder(
-      column: $table.specRam, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get serialNumber => $composableBuilder(
+      column: $table.serialNumber, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get specStorage => $composableBuilder(
-      column: $table.specStorage, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get accessories => $composableBuilder(
+      column: $table.accessories, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get specOther => $composableBuilder(
-      column: $table.specOther, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get physicalCondition => $composableBuilder(
+      column: $table.physicalCondition,
+      builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get condition => $composableBuilder(
-      column: $table.condition, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get complaint => $composableBuilder(
+      column: $table.complaint, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<DateTime> get entryDate => $composableBuilder(
-      column: $table.entryDate, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get diagnosis => $composableBuilder(
+      column: $table.diagnosis, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<DateTime> get expiryDate => $composableBuilder(
-      column: $table.expiryDate, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get repairAction => $composableBuilder(
+      column: $table.repairAction, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get purchasePrice => $composableBuilder(
-      column: $table.purchasePrice, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get salePrice => $composableBuilder(
-      column: $table.salePrice, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get cancelReason => $composableBuilder(
+      column: $table.cancelReason, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get stock => $composableBuilder(
-      column: $table.stock, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get cancelNote => $composableBuilder(
+      column: $table.cancelNote, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get minStock => $composableBuilder(
-      column: $table.minStock, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get estimatedCost => $composableBuilder(
+      column: $table.estimatedCost, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get supplier => $composableBuilder(
-      column: $table.supplier, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get finalCost => $composableBuilder(
+      column: $table.finalCost, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get rackLocation => $composableBuilder(
-      column: $table.rackLocation, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get internalCost => $composableBuilder(
+      column: $table.internalCost, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get photoPath => $composableBuilder(
-      column: $table.photoPath, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get paymentMethod => $composableBuilder(
+      column: $table.paymentMethod, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get technicianName => $composableBuilder(
+      column: $table.technicianName,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get receivedByName => $composableBuilder(
+      column: $table.receivedByName,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get pickedUpBy => $composableBuilder(
+      column: $table.pickedUpBy, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get receivedAt => $composableBuilder(
+      column: $table.receivedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get checkStartedAt => $composableBuilder(
+      column: $table.checkStartedAt,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get checkAlarmAt => $composableBuilder(
+      column: $table.checkAlarmAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get checkFollowupAt => $composableBuilder(
+      column: $table.checkFollowupAt,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get workStartedAt => $composableBuilder(
+      column: $table.workStartedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get workDeadlineAt => $composableBuilder(
+      column: $table.workDeadlineAt,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+      column: $table.completedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get pickupDeadlineAt => $composableBuilder(
+      column: $table.pickupDeadlineAt,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get pickedUpAt => $composableBuilder(
+      column: $table.pickedUpAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get cancelledAt => $composableBuilder(
+      column: $table.cancelledAt, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnFilters(column));
-
-  Expression<bool> serialNumbersRefs(
-      Expression<bool> Function($$SerialNumbersTableFilterComposer f) f) {
-    final $$SerialNumbersTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.serialNumbers,
-        getReferencedColumn: (t) => t.itemId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SerialNumbersTableFilterComposer(
-              $db: $db,
-              $table: $db.serialNumbers,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
-
-  Expression<bool> stockTransactionsRefs(
-      Expression<bool> Function($$StockTransactionsTableFilterComposer f) f) {
-    final $$StockTransactionsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.stockTransactions,
-        getReferencedColumn: (t) => t.itemId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$StockTransactionsTableFilterComposer(
-              $db: $db,
-              $table: $db.stockTransactions,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
 }
 
-class $$ItemsTableOrderingComposer
-    extends Composer<_$AppDatabase, $ItemsTable> {
-  $$ItemsTableOrderingComposer({
+class $$ServiceOrdersTableOrderingComposer
+    extends Composer<_$AppDatabase, $ServiceOrdersTable> {
+  $$ServiceOrdersTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -3059,68 +2879,121 @@ class $$ItemsTableOrderingComposer
   ColumnOrderings<int> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get barcode => $composableBuilder(
-      column: $table.barcode, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+      column: $table.syncUuid, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get name => $composableBuilder(
-      column: $table.name, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get serviceCode => $composableBuilder(
+      column: $table.serviceCode, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get category => $composableBuilder(
-      column: $table.category, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get brand => $composableBuilder(
-      column: $table.brand, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get modelType => $composableBuilder(
-      column: $table.modelType, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get specProcessor => $composableBuilder(
-      column: $table.specProcessor,
+  ColumnOrderings<String> get customerName => $composableBuilder(
+      column: $table.customerName,
       builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get specRam => $composableBuilder(
-      column: $table.specRam, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get specStorage => $composableBuilder(
-      column: $table.specStorage, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get specOther => $composableBuilder(
-      column: $table.specOther, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get condition => $composableBuilder(
-      column: $table.condition, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get entryDate => $composableBuilder(
-      column: $table.entryDate, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get expiryDate => $composableBuilder(
-      column: $table.expiryDate, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get purchasePrice => $composableBuilder(
-      column: $table.purchasePrice,
+  ColumnOrderings<String> get customerPhone => $composableBuilder(
+      column: $table.customerPhone,
       builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get salePrice => $composableBuilder(
-      column: $table.salePrice, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get deviceType => $composableBuilder(
+      column: $table.deviceType, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get stock => $composableBuilder(
-      column: $table.stock, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get brandModel => $composableBuilder(
+      column: $table.brandModel, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get minStock => $composableBuilder(
-      column: $table.minStock, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get supplier => $composableBuilder(
-      column: $table.supplier, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get rackLocation => $composableBuilder(
-      column: $table.rackLocation,
+  ColumnOrderings<String> get serialNumber => $composableBuilder(
+      column: $table.serialNumber,
       builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get photoPath => $composableBuilder(
-      column: $table.photoPath, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get accessories => $composableBuilder(
+      column: $table.accessories, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get physicalCondition => $composableBuilder(
+      column: $table.physicalCondition,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get complaint => $composableBuilder(
+      column: $table.complaint, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get diagnosis => $composableBuilder(
+      column: $table.diagnosis, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get repairAction => $composableBuilder(
+      column: $table.repairAction,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get status => $composableBuilder(
+      column: $table.status, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cancelReason => $composableBuilder(
+      column: $table.cancelReason,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cancelNote => $composableBuilder(
+      column: $table.cancelNote, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get estimatedCost => $composableBuilder(
+      column: $table.estimatedCost,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get finalCost => $composableBuilder(
+      column: $table.finalCost, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get internalCost => $composableBuilder(
+      column: $table.internalCost,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get paymentMethod => $composableBuilder(
+      column: $table.paymentMethod,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get technicianName => $composableBuilder(
+      column: $table.technicianName,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get receivedByName => $composableBuilder(
+      column: $table.receivedByName,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get pickedUpBy => $composableBuilder(
+      column: $table.pickedUpBy, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get notes => $composableBuilder(
       column: $table.notes, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get receivedAt => $composableBuilder(
+      column: $table.receivedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get checkStartedAt => $composableBuilder(
+      column: $table.checkStartedAt,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get checkAlarmAt => $composableBuilder(
+      column: $table.checkAlarmAt,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get checkFollowupAt => $composableBuilder(
+      column: $table.checkFollowupAt,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get workStartedAt => $composableBuilder(
+      column: $table.workStartedAt,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get workDeadlineAt => $composableBuilder(
+      column: $table.workDeadlineAt,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+      column: $table.completedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get pickupDeadlineAt => $composableBuilder(
+      column: $table.pickupDeadlineAt,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get pickedUpAt => $composableBuilder(
+      column: $table.pickedUpAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get cancelledAt => $composableBuilder(
+      column: $table.cancelledAt, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
@@ -3129,9 +3002,9 @@ class $$ItemsTableOrderingComposer
       column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
 }
 
-class $$ItemsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $ItemsTable> {
-  $$ItemsTableAnnotationComposer({
+class $$ServiceOrdersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ServiceOrdersTable> {
+  $$ServiceOrdersTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -3141,708 +3014,345 @@ class $$ItemsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get barcode =>
-      $composableBuilder(column: $table.barcode, builder: (column) => column);
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
 
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
+  GeneratedColumn<String> get serviceCode => $composableBuilder(
+      column: $table.serviceCode, builder: (column) => column);
 
-  GeneratedColumn<String> get category =>
-      $composableBuilder(column: $table.category, builder: (column) => column);
+  GeneratedColumn<String> get customerName => $composableBuilder(
+      column: $table.customerName, builder: (column) => column);
 
-  GeneratedColumn<String> get brand =>
-      $composableBuilder(column: $table.brand, builder: (column) => column);
+  GeneratedColumn<String> get customerPhone => $composableBuilder(
+      column: $table.customerPhone, builder: (column) => column);
 
-  GeneratedColumn<String> get modelType =>
-      $composableBuilder(column: $table.modelType, builder: (column) => column);
+  GeneratedColumn<String> get deviceType => $composableBuilder(
+      column: $table.deviceType, builder: (column) => column);
 
-  GeneratedColumn<String> get specProcessor => $composableBuilder(
-      column: $table.specProcessor, builder: (column) => column);
+  GeneratedColumn<String> get brandModel => $composableBuilder(
+      column: $table.brandModel, builder: (column) => column);
 
-  GeneratedColumn<String> get specRam =>
-      $composableBuilder(column: $table.specRam, builder: (column) => column);
+  GeneratedColumn<String> get serialNumber => $composableBuilder(
+      column: $table.serialNumber, builder: (column) => column);
 
-  GeneratedColumn<String> get specStorage => $composableBuilder(
-      column: $table.specStorage, builder: (column) => column);
+  GeneratedColumn<String> get accessories => $composableBuilder(
+      column: $table.accessories, builder: (column) => column);
 
-  GeneratedColumn<String> get specOther =>
-      $composableBuilder(column: $table.specOther, builder: (column) => column);
+  GeneratedColumn<String> get physicalCondition => $composableBuilder(
+      column: $table.physicalCondition, builder: (column) => column);
 
-  GeneratedColumn<String> get condition =>
-      $composableBuilder(column: $table.condition, builder: (column) => column);
+  GeneratedColumn<String> get complaint =>
+      $composableBuilder(column: $table.complaint, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get entryDate =>
-      $composableBuilder(column: $table.entryDate, builder: (column) => column);
+  GeneratedColumn<String> get diagnosis =>
+      $composableBuilder(column: $table.diagnosis, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get expiryDate => $composableBuilder(
-      column: $table.expiryDate, builder: (column) => column);
+  GeneratedColumn<String> get repairAction => $composableBuilder(
+      column: $table.repairAction, builder: (column) => column);
 
-  GeneratedColumn<int> get purchasePrice => $composableBuilder(
-      column: $table.purchasePrice, builder: (column) => column);
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
 
-  GeneratedColumn<int> get salePrice =>
-      $composableBuilder(column: $table.salePrice, builder: (column) => column);
+  GeneratedColumn<String> get cancelReason => $composableBuilder(
+      column: $table.cancelReason, builder: (column) => column);
 
-  GeneratedColumn<int> get stock =>
-      $composableBuilder(column: $table.stock, builder: (column) => column);
+  GeneratedColumn<String> get cancelNote => $composableBuilder(
+      column: $table.cancelNote, builder: (column) => column);
 
-  GeneratedColumn<int> get minStock =>
-      $composableBuilder(column: $table.minStock, builder: (column) => column);
+  GeneratedColumn<int> get estimatedCost => $composableBuilder(
+      column: $table.estimatedCost, builder: (column) => column);
 
-  GeneratedColumn<String> get supplier =>
-      $composableBuilder(column: $table.supplier, builder: (column) => column);
+  GeneratedColumn<int> get finalCost =>
+      $composableBuilder(column: $table.finalCost, builder: (column) => column);
 
-  GeneratedColumn<String> get rackLocation => $composableBuilder(
-      column: $table.rackLocation, builder: (column) => column);
+  GeneratedColumn<int> get internalCost => $composableBuilder(
+      column: $table.internalCost, builder: (column) => column);
 
-  GeneratedColumn<String> get photoPath =>
-      $composableBuilder(column: $table.photoPath, builder: (column) => column);
+  GeneratedColumn<String> get paymentMethod => $composableBuilder(
+      column: $table.paymentMethod, builder: (column) => column);
+
+  GeneratedColumn<String> get technicianName => $composableBuilder(
+      column: $table.technicianName, builder: (column) => column);
+
+  GeneratedColumn<String> get receivedByName => $composableBuilder(
+      column: $table.receivedByName, builder: (column) => column);
+
+  GeneratedColumn<String> get pickedUpBy => $composableBuilder(
+      column: $table.pickedUpBy, builder: (column) => column);
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get receivedAt => $composableBuilder(
+      column: $table.receivedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get checkStartedAt => $composableBuilder(
+      column: $table.checkStartedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get checkAlarmAt => $composableBuilder(
+      column: $table.checkAlarmAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get checkFollowupAt => $composableBuilder(
+      column: $table.checkFollowupAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get workStartedAt => $composableBuilder(
+      column: $table.workStartedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get workDeadlineAt => $composableBuilder(
+      column: $table.workDeadlineAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+      column: $table.completedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get pickupDeadlineAt => $composableBuilder(
+      column: $table.pickupDeadlineAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get pickedUpAt => $composableBuilder(
+      column: $table.pickedUpAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get cancelledAt => $composableBuilder(
+      column: $table.cancelledAt, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  Expression<T> serialNumbersRefs<T extends Object>(
-      Expression<T> Function($$SerialNumbersTableAnnotationComposer a) f) {
-    final $$SerialNumbersTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.id,
-        referencedTable: $db.serialNumbers,
-        getReferencedColumn: (t) => t.itemId,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$SerialNumbersTableAnnotationComposer(
-              $db: $db,
-              $table: $db.serialNumbers,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return f(composer);
-  }
-
-  Expression<T> stockTransactionsRefs<T extends Object>(
-      Expression<T> Function($$StockTransactionsTableAnnotationComposer a) f) {
-    final $$StockTransactionsTableAnnotationComposer composer =
-        $composerBuilder(
-            composer: this,
-            getCurrentColumn: (t) => t.id,
-            referencedTable: $db.stockTransactions,
-            getReferencedColumn: (t) => t.itemId,
-            builder: (joinBuilder,
-                    {$addJoinBuilderToRootComposer,
-                    $removeJoinBuilderFromRootComposer}) =>
-                $$StockTransactionsTableAnnotationComposer(
-                  $db: $db,
-                  $table: $db.stockTransactions,
-                  $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-                  joinBuilder: joinBuilder,
-                  $removeJoinBuilderFromRootComposer:
-                      $removeJoinBuilderFromRootComposer,
-                ));
-    return f(composer);
-  }
 }
 
-class $$ItemsTableTableManager extends RootTableManager<
+class $$ServiceOrdersTableTableManager extends RootTableManager<
     _$AppDatabase,
-    $ItemsTable,
-    Item,
-    $$ItemsTableFilterComposer,
-    $$ItemsTableOrderingComposer,
-    $$ItemsTableAnnotationComposer,
-    $$ItemsTableCreateCompanionBuilder,
-    $$ItemsTableUpdateCompanionBuilder,
-    (Item, $$ItemsTableReferences),
-    Item,
-    PrefetchHooks Function(
-        {bool serialNumbersRefs, bool stockTransactionsRefs})> {
-  $$ItemsTableTableManager(_$AppDatabase db, $ItemsTable table)
+    $ServiceOrdersTable,
+    ServiceOrder,
+    $$ServiceOrdersTableFilterComposer,
+    $$ServiceOrdersTableOrderingComposer,
+    $$ServiceOrdersTableAnnotationComposer,
+    $$ServiceOrdersTableCreateCompanionBuilder,
+    $$ServiceOrdersTableUpdateCompanionBuilder,
+    (
+      ServiceOrder,
+      BaseReferences<_$AppDatabase, $ServiceOrdersTable, ServiceOrder>
+    ),
+    ServiceOrder,
+    PrefetchHooks Function()> {
+  $$ServiceOrdersTableTableManager(_$AppDatabase db, $ServiceOrdersTable table)
       : super(TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$ItemsTableFilterComposer($db: db, $table: table),
+              $$ServiceOrdersTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$ItemsTableOrderingComposer($db: db, $table: table),
+              $$ServiceOrdersTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$ItemsTableAnnotationComposer($db: db, $table: table),
+              $$ServiceOrdersTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback: ({
             Value<int> id = const Value.absent(),
-            Value<String> barcode = const Value.absent(),
-            Value<String> name = const Value.absent(),
-            Value<String> category = const Value.absent(),
-            Value<String> brand = const Value.absent(),
-            Value<String> modelType = const Value.absent(),
-            Value<String> specProcessor = const Value.absent(),
-            Value<String> specRam = const Value.absent(),
-            Value<String> specStorage = const Value.absent(),
-            Value<String> specOther = const Value.absent(),
-            Value<String> condition = const Value.absent(),
-            Value<DateTime> entryDate = const Value.absent(),
-            Value<DateTime?> expiryDate = const Value.absent(),
-            Value<int> purchasePrice = const Value.absent(),
-            Value<int> salePrice = const Value.absent(),
-            Value<int> stock = const Value.absent(),
-            Value<int> minStock = const Value.absent(),
-            Value<String> supplier = const Value.absent(),
-            Value<String> rackLocation = const Value.absent(),
-            Value<String?> photoPath = const Value.absent(),
-            Value<String> notes = const Value.absent(),
-            Value<DateTime> createdAt = const Value.absent(),
-            Value<DateTime> updatedAt = const Value.absent(),
-          }) =>
-              ItemsCompanion(
-            id: id,
-            barcode: barcode,
-            name: name,
-            category: category,
-            brand: brand,
-            modelType: modelType,
-            specProcessor: specProcessor,
-            specRam: specRam,
-            specStorage: specStorage,
-            specOther: specOther,
-            condition: condition,
-            entryDate: entryDate,
-            expiryDate: expiryDate,
-            purchasePrice: purchasePrice,
-            salePrice: salePrice,
-            stock: stock,
-            minStock: minStock,
-            supplier: supplier,
-            rackLocation: rackLocation,
-            photoPath: photoPath,
-            notes: notes,
-            createdAt: createdAt,
-            updatedAt: updatedAt,
-          ),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String barcode,
-            required String name,
-            required String category,
-            Value<String> brand = const Value.absent(),
-            Value<String> modelType = const Value.absent(),
-            Value<String> specProcessor = const Value.absent(),
-            Value<String> specRam = const Value.absent(),
-            Value<String> specStorage = const Value.absent(),
-            Value<String> specOther = const Value.absent(),
-            required String condition,
-            required DateTime entryDate,
-            Value<DateTime?> expiryDate = const Value.absent(),
-            Value<int> purchasePrice = const Value.absent(),
-            Value<int> salePrice = const Value.absent(),
-            Value<int> stock = const Value.absent(),
-            Value<int> minStock = const Value.absent(),
-            Value<String> supplier = const Value.absent(),
-            Value<String> rackLocation = const Value.absent(),
-            Value<String?> photoPath = const Value.absent(),
-            Value<String> notes = const Value.absent(),
-            Value<DateTime> createdAt = const Value.absent(),
-            Value<DateTime> updatedAt = const Value.absent(),
-          }) =>
-              ItemsCompanion.insert(
-            id: id,
-            barcode: barcode,
-            name: name,
-            category: category,
-            brand: brand,
-            modelType: modelType,
-            specProcessor: specProcessor,
-            specRam: specRam,
-            specStorage: specStorage,
-            specOther: specOther,
-            condition: condition,
-            entryDate: entryDate,
-            expiryDate: expiryDate,
-            purchasePrice: purchasePrice,
-            salePrice: salePrice,
-            stock: stock,
-            minStock: minStock,
-            supplier: supplier,
-            rackLocation: rackLocation,
-            photoPath: photoPath,
-            notes: notes,
-            createdAt: createdAt,
-            updatedAt: updatedAt,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (
-                    e.readTable<$ItemsTable, Item>(table),
-                    $$ItemsTableReferences(db, table, e)
-                  ))
-              .toList(),
-          prefetchHooksCallback: (
-              {serialNumbersRefs = false, stockTransactionsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (serialNumbersRefs) db.serialNumbers,
-                if (stockTransactionsRefs) db.stockTransactions
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (serialNumbersRefs)
-                    await $_getPrefetchedDataByColumns<Item, $ItemsTable,
-                            SerialNumber, $SerialNumbersTable>(
-                        currentTable: table,
-                        referencedTable:
-                            $$ItemsTableReferences._serialNumbersRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$ItemsTableReferences(db, table, p0)
-                                .serialNumbersRefs,
-                        currentColumn: 'id',
-                        referencedColumn: 'item_id',
-                        typedResults: items),
-                  if (stockTransactionsRefs)
-                    await $_getPrefetchedDataByColumns<Item, $ItemsTable,
-                            StockTransaction, $StockTransactionsTable>(
-                        currentTable: table,
-                        referencedTable: $$ItemsTableReferences
-                            ._stockTransactionsRefsTable(db),
-                        managerFromTypedResult: (p0) =>
-                            $$ItemsTableReferences(db, table, p0)
-                                .stockTransactionsRefs,
-                        currentColumn: 'id',
-                        referencedColumn: 'item_id',
-                        typedResults: items)
-                ];
-              },
-            );
-          },
-        ));
-}
-
-typedef $$ItemsTableProcessedTableManager = ProcessedTableManager<
-    _$AppDatabase,
-    $ItemsTable,
-    Item,
-    $$ItemsTableFilterComposer,
-    $$ItemsTableOrderingComposer,
-    $$ItemsTableAnnotationComposer,
-    $$ItemsTableCreateCompanionBuilder,
-    $$ItemsTableUpdateCompanionBuilder,
-    (Item, $$ItemsTableReferences),
-    Item,
-    PrefetchHooks Function(
-        {bool serialNumbersRefs, bool stockTransactionsRefs})>;
-typedef $$SerialNumbersTableCreateCompanionBuilder = SerialNumbersCompanion
-    Function({
-  Value<int> id,
-  required int itemId,
-  required String serialNumber,
-  Value<String> status,
-  required DateTime dateIn,
-  Value<DateTime?> dateOut,
-  Value<int?> inTransactionId,
-  Value<int?> outTransactionId,
-  Value<String> notes,
-});
-typedef $$SerialNumbersTableUpdateCompanionBuilder = SerialNumbersCompanion
-    Function({
-  Value<int> id,
-  Value<int> itemId,
-  Value<String> serialNumber,
-  Value<String> status,
-  Value<DateTime> dateIn,
-  Value<DateTime?> dateOut,
-  Value<int?> inTransactionId,
-  Value<int?> outTransactionId,
-  Value<String> notes,
-});
-
-final class $$SerialNumbersTableReferences
-    extends BaseReferences<_$AppDatabase, $SerialNumbersTable, SerialNumber> {
-  $$SerialNumbersTableReferences(
-      super.$_db, super.$_table, super.$_typedResult);
-
-  static $ItemsTable _itemIdTable(_$AppDatabase db) =>
-      db.items.createAlias('serial_numbers__item_id__items__id');
-
-  $$ItemsTableProcessedTableManager get itemId {
-    final $_column = $_itemColumn<int>('item_id')!;
-
-    final manager = $$ItemsTableTableManager($_db, $_db.items)
-        .filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_itemIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-}
-
-class $$SerialNumbersTableFilterComposer
-    extends Composer<_$AppDatabase, $SerialNumbersTable> {
-  $$SerialNumbersTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get serialNumber => $composableBuilder(
-      column: $table.serialNumber, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get status => $composableBuilder(
-      column: $table.status, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get dateIn => $composableBuilder(
-      column: $table.dateIn, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get dateOut => $composableBuilder(
-      column: $table.dateOut, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get inTransactionId => $composableBuilder(
-      column: $table.inTransactionId,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get outTransactionId => $composableBuilder(
-      column: $table.outTransactionId,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get notes => $composableBuilder(
-      column: $table.notes, builder: (column) => ColumnFilters(column));
-
-  $$ItemsTableFilterComposer get itemId {
-    final $$ItemsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.itemId,
-        referencedTable: $db.items,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ItemsTableFilterComposer(
-              $db: $db,
-              $table: $db.items,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$SerialNumbersTableOrderingComposer
-    extends Composer<_$AppDatabase, $SerialNumbersTable> {
-  $$SerialNumbersTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-      column: $table.id, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get serialNumber => $composableBuilder(
-      column: $table.serialNumber,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get status => $composableBuilder(
-      column: $table.status, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get dateIn => $composableBuilder(
-      column: $table.dateIn, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get dateOut => $composableBuilder(
-      column: $table.dateOut, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get inTransactionId => $composableBuilder(
-      column: $table.inTransactionId,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get outTransactionId => $composableBuilder(
-      column: $table.outTransactionId,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get notes => $composableBuilder(
-      column: $table.notes, builder: (column) => ColumnOrderings(column));
-
-  $$ItemsTableOrderingComposer get itemId {
-    final $$ItemsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.itemId,
-        referencedTable: $db.items,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ItemsTableOrderingComposer(
-              $db: $db,
-              $table: $db.items,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$SerialNumbersTableAnnotationComposer
-    extends Composer<_$AppDatabase, $SerialNumbersTable> {
-  $$SerialNumbersTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get serialNumber => $composableBuilder(
-      column: $table.serialNumber, builder: (column) => column);
-
-  GeneratedColumn<String> get status =>
-      $composableBuilder(column: $table.status, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get dateIn =>
-      $composableBuilder(column: $table.dateIn, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get dateOut =>
-      $composableBuilder(column: $table.dateOut, builder: (column) => column);
-
-  GeneratedColumn<int> get inTransactionId => $composableBuilder(
-      column: $table.inTransactionId, builder: (column) => column);
-
-  GeneratedColumn<int> get outTransactionId => $composableBuilder(
-      column: $table.outTransactionId, builder: (column) => column);
-
-  GeneratedColumn<String> get notes =>
-      $composableBuilder(column: $table.notes, builder: (column) => column);
-
-  $$ItemsTableAnnotationComposer get itemId {
-    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.itemId,
-        referencedTable: $db.items,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ItemsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.items,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-}
-
-class $$SerialNumbersTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $SerialNumbersTable,
-    SerialNumber,
-    $$SerialNumbersTableFilterComposer,
-    $$SerialNumbersTableOrderingComposer,
-    $$SerialNumbersTableAnnotationComposer,
-    $$SerialNumbersTableCreateCompanionBuilder,
-    $$SerialNumbersTableUpdateCompanionBuilder,
-    (SerialNumber, $$SerialNumbersTableReferences),
-    SerialNumber,
-    PrefetchHooks Function({bool itemId})> {
-  $$SerialNumbersTableTableManager(_$AppDatabase db, $SerialNumbersTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$SerialNumbersTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$SerialNumbersTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$SerialNumbersTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<int> itemId = const Value.absent(),
+            Value<String> syncUuid = const Value.absent(),
+            Value<String> serviceCode = const Value.absent(),
+            Value<String> customerName = const Value.absent(),
+            Value<String> customerPhone = const Value.absent(),
+            Value<String> deviceType = const Value.absent(),
+            Value<String> brandModel = const Value.absent(),
             Value<String> serialNumber = const Value.absent(),
+            Value<String> accessories = const Value.absent(),
+            Value<String> physicalCondition = const Value.absent(),
+            Value<String> complaint = const Value.absent(),
+            Value<String> diagnosis = const Value.absent(),
+            Value<String> repairAction = const Value.absent(),
             Value<String> status = const Value.absent(),
-            Value<DateTime> dateIn = const Value.absent(),
-            Value<DateTime?> dateOut = const Value.absent(),
-            Value<int?> inTransactionId = const Value.absent(),
-            Value<int?> outTransactionId = const Value.absent(),
+            Value<String> cancelReason = const Value.absent(),
+            Value<String> cancelNote = const Value.absent(),
+            Value<int> estimatedCost = const Value.absent(),
+            Value<int> finalCost = const Value.absent(),
+            Value<int> internalCost = const Value.absent(),
+            Value<String> paymentMethod = const Value.absent(),
+            Value<String> technicianName = const Value.absent(),
+            Value<String> receivedByName = const Value.absent(),
+            Value<String> pickedUpBy = const Value.absent(),
             Value<String> notes = const Value.absent(),
+            Value<DateTime> receivedAt = const Value.absent(),
+            Value<DateTime?> checkStartedAt = const Value.absent(),
+            Value<DateTime?> checkAlarmAt = const Value.absent(),
+            Value<DateTime?> checkFollowupAt = const Value.absent(),
+            Value<DateTime?> workStartedAt = const Value.absent(),
+            Value<DateTime?> workDeadlineAt = const Value.absent(),
+            Value<DateTime?> completedAt = const Value.absent(),
+            Value<DateTime?> pickupDeadlineAt = const Value.absent(),
+            Value<DateTime?> pickedUpAt = const Value.absent(),
+            Value<DateTime?> cancelledAt = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
           }) =>
-              SerialNumbersCompanion(
+              ServiceOrdersCompanion(
             id: id,
-            itemId: itemId,
+            syncUuid: syncUuid,
+            serviceCode: serviceCode,
+            customerName: customerName,
+            customerPhone: customerPhone,
+            deviceType: deviceType,
+            brandModel: brandModel,
             serialNumber: serialNumber,
+            accessories: accessories,
+            physicalCondition: physicalCondition,
+            complaint: complaint,
+            diagnosis: diagnosis,
+            repairAction: repairAction,
             status: status,
-            dateIn: dateIn,
-            dateOut: dateOut,
-            inTransactionId: inTransactionId,
-            outTransactionId: outTransactionId,
+            cancelReason: cancelReason,
+            cancelNote: cancelNote,
+            estimatedCost: estimatedCost,
+            finalCost: finalCost,
+            internalCost: internalCost,
+            paymentMethod: paymentMethod,
+            technicianName: technicianName,
+            receivedByName: receivedByName,
+            pickedUpBy: pickedUpBy,
             notes: notes,
+            receivedAt: receivedAt,
+            checkStartedAt: checkStartedAt,
+            checkAlarmAt: checkAlarmAt,
+            checkFollowupAt: checkFollowupAt,
+            workStartedAt: workStartedAt,
+            workDeadlineAt: workDeadlineAt,
+            completedAt: completedAt,
+            pickupDeadlineAt: pickupDeadlineAt,
+            pickedUpAt: pickedUpAt,
+            cancelledAt: cancelledAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
-            required int itemId,
-            required String serialNumber,
+            required String syncUuid,
+            required String serviceCode,
+            required String customerName,
+            Value<String> customerPhone = const Value.absent(),
+            required String deviceType,
+            required String brandModel,
+            Value<String> serialNumber = const Value.absent(),
+            Value<String> accessories = const Value.absent(),
+            Value<String> physicalCondition = const Value.absent(),
+            required String complaint,
+            Value<String> diagnosis = const Value.absent(),
+            Value<String> repairAction = const Value.absent(),
             Value<String> status = const Value.absent(),
-            required DateTime dateIn,
-            Value<DateTime?> dateOut = const Value.absent(),
-            Value<int?> inTransactionId = const Value.absent(),
-            Value<int?> outTransactionId = const Value.absent(),
+            Value<String> cancelReason = const Value.absent(),
+            Value<String> cancelNote = const Value.absent(),
+            Value<int> estimatedCost = const Value.absent(),
+            Value<int> finalCost = const Value.absent(),
+            Value<int> internalCost = const Value.absent(),
+            Value<String> paymentMethod = const Value.absent(),
+            Value<String> technicianName = const Value.absent(),
+            Value<String> receivedByName = const Value.absent(),
+            Value<String> pickedUpBy = const Value.absent(),
             Value<String> notes = const Value.absent(),
+            required DateTime receivedAt,
+            Value<DateTime?> checkStartedAt = const Value.absent(),
+            Value<DateTime?> checkAlarmAt = const Value.absent(),
+            Value<DateTime?> checkFollowupAt = const Value.absent(),
+            Value<DateTime?> workStartedAt = const Value.absent(),
+            Value<DateTime?> workDeadlineAt = const Value.absent(),
+            Value<DateTime?> completedAt = const Value.absent(),
+            Value<DateTime?> pickupDeadlineAt = const Value.absent(),
+            Value<DateTime?> pickedUpAt = const Value.absent(),
+            Value<DateTime?> cancelledAt = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
           }) =>
-              SerialNumbersCompanion.insert(
+              ServiceOrdersCompanion.insert(
             id: id,
-            itemId: itemId,
+            syncUuid: syncUuid,
+            serviceCode: serviceCode,
+            customerName: customerName,
+            customerPhone: customerPhone,
+            deviceType: deviceType,
+            brandModel: brandModel,
             serialNumber: serialNumber,
+            accessories: accessories,
+            physicalCondition: physicalCondition,
+            complaint: complaint,
+            diagnosis: diagnosis,
+            repairAction: repairAction,
             status: status,
-            dateIn: dateIn,
-            dateOut: dateOut,
-            inTransactionId: inTransactionId,
-            outTransactionId: outTransactionId,
+            cancelReason: cancelReason,
+            cancelNote: cancelNote,
+            estimatedCost: estimatedCost,
+            finalCost: finalCost,
+            internalCost: internalCost,
+            paymentMethod: paymentMethod,
+            technicianName: technicianName,
+            receivedByName: receivedByName,
+            pickedUpBy: pickedUpBy,
             notes: notes,
+            receivedAt: receivedAt,
+            checkStartedAt: checkStartedAt,
+            checkAlarmAt: checkAlarmAt,
+            checkFollowupAt: checkFollowupAt,
+            workStartedAt: workStartedAt,
+            workDeadlineAt: workDeadlineAt,
+            completedAt: completedAt,
+            pickupDeadlineAt: pickupDeadlineAt,
+            pickedUpAt: pickedUpAt,
+            cancelledAt: cancelledAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable<$SerialNumbersTable, SerialNumber>(table),
-                    $$SerialNumbersTableReferences(db, table, e)
+                    e.readTable<$ServiceOrdersTable, ServiceOrder>(table),
+                    BaseReferences<_$AppDatabase, $ServiceOrdersTable,
+                        ServiceOrder>(db, table, e)
                   ))
               .toList(),
-          prefetchHooksCallback: ({itemId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic>>(state) {
-                if (itemId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.itemId,
-                    referencedTable:
-                        $$SerialNumbersTableReferences._itemIdTable(db),
-                    referencedColumn:
-                        $$SerialNumbersTableReferences._itemIdTable(db).id,
-                  ) as T;
-                }
-
-                return state;
-              },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
+          prefetchHooksCallback: null,
         ));
 }
 
-typedef $$SerialNumbersTableProcessedTableManager = ProcessedTableManager<
+typedef $$ServiceOrdersTableProcessedTableManager = ProcessedTableManager<
     _$AppDatabase,
-    $SerialNumbersTable,
-    SerialNumber,
-    $$SerialNumbersTableFilterComposer,
-    $$SerialNumbersTableOrderingComposer,
-    $$SerialNumbersTableAnnotationComposer,
-    $$SerialNumbersTableCreateCompanionBuilder,
-    $$SerialNumbersTableUpdateCompanionBuilder,
-    (SerialNumber, $$SerialNumbersTableReferences),
-    SerialNumber,
-    PrefetchHooks Function({bool itemId})>;
-typedef $$StockTransactionsTableCreateCompanionBuilder
-    = StockTransactionsCompanion Function({
+    $ServiceOrdersTable,
+    ServiceOrder,
+    $$ServiceOrdersTableFilterComposer,
+    $$ServiceOrdersTableOrderingComposer,
+    $$ServiceOrdersTableAnnotationComposer,
+    $$ServiceOrdersTableCreateCompanionBuilder,
+    $$ServiceOrdersTableUpdateCompanionBuilder,
+    (
+      ServiceOrder,
+      BaseReferences<_$AppDatabase, $ServiceOrdersTable, ServiceOrder>
+    ),
+    ServiceOrder,
+    PrefetchHooks Function()>;
+typedef $$ServiceLogsTableCreateCompanionBuilder = ServiceLogsCompanion
+    Function({
   Value<int> id,
-  required int itemId,
-  required int userId,
-  required String type,
-  required int quantity,
-  required int stockBefore,
-  required int stockAfter,
-  required DateTime transactionDate,
-  Value<int> unitPrice,
-  Value<String> partyName,
-  Value<String?> outReason,
-  Value<String> serialNumbersJson,
-  Value<int?> referenceTransactionId,
-  Value<String> notes,
+  required String syncUuid,
+  required String serviceOrderUuid,
+  Value<String> serviceCode,
+  Value<String> fromStatus,
+  required String toStatus,
+  Value<String> actorName,
+  Value<String> actorRole,
+  Value<String> note,
   Value<DateTime> createdAt,
 });
-typedef $$StockTransactionsTableUpdateCompanionBuilder
-    = StockTransactionsCompanion Function({
+typedef $$ServiceLogsTableUpdateCompanionBuilder = ServiceLogsCompanion
+    Function({
   Value<int> id,
-  Value<int> itemId,
-  Value<int> userId,
-  Value<String> type,
-  Value<int> quantity,
-  Value<int> stockBefore,
-  Value<int> stockAfter,
-  Value<DateTime> transactionDate,
-  Value<int> unitPrice,
-  Value<String> partyName,
-  Value<String?> outReason,
-  Value<String> serialNumbersJson,
-  Value<int?> referenceTransactionId,
-  Value<String> notes,
+  Value<String> syncUuid,
+  Value<String> serviceOrderUuid,
+  Value<String> serviceCode,
+  Value<String> fromStatus,
+  Value<String> toStatus,
+  Value<String> actorName,
+  Value<String> actorRole,
+  Value<String> note,
   Value<DateTime> createdAt,
 });
 
-final class $$StockTransactionsTableReferences extends BaseReferences<
-    _$AppDatabase, $StockTransactionsTable, StockTransaction> {
-  $$StockTransactionsTableReferences(
-      super.$_db, super.$_table, super.$_typedResult);
-
-  static $ItemsTable _itemIdTable(_$AppDatabase db) =>
-      db.items.createAlias('stock_transactions__item_id__items__id');
-
-  $$ItemsTableProcessedTableManager get itemId {
-    final $_column = $_itemColumn<int>('item_id')!;
-
-    final manager = $$ItemsTableTableManager($_db, $_db.items)
-        .filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_itemIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-
-  static $UsersTable _userIdTable(_$AppDatabase db) =>
-      db.users.createAlias('stock_transactions__user_id__users__id');
-
-  $$UsersTableProcessedTableManager get userId {
-    final $_column = $_itemColumn<int>('user_id')!;
-
-    final manager = $$UsersTableTableManager($_db, $_db.users)
-        .filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_userIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-        manager.$state.copyWith(prefetchedData: [item]));
-  }
-}
-
-class $$StockTransactionsTableFilterComposer
-    extends Composer<_$AppDatabase, $StockTransactionsTable> {
-  $$StockTransactionsTableFilterComposer({
+class $$ServiceLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $ServiceLogsTable> {
+  $$ServiceLogsTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -3852,89 +3362,38 @@ class $$StockTransactionsTableFilterComposer
   ColumnFilters<int> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get type => $composableBuilder(
-      column: $table.type, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get syncUuid => $composableBuilder(
+      column: $table.syncUuid, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get quantity => $composableBuilder(
-      column: $table.quantity, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get stockBefore => $composableBuilder(
-      column: $table.stockBefore, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get stockAfter => $composableBuilder(
-      column: $table.stockAfter, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<DateTime> get transactionDate => $composableBuilder(
-      column: $table.transactionDate,
+  ColumnFilters<String> get serviceOrderUuid => $composableBuilder(
+      column: $table.serviceOrderUuid,
       builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get unitPrice => $composableBuilder(
-      column: $table.unitPrice, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get serviceCode => $composableBuilder(
+      column: $table.serviceCode, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get partyName => $composableBuilder(
-      column: $table.partyName, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get fromStatus => $composableBuilder(
+      column: $table.fromStatus, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get outReason => $composableBuilder(
-      column: $table.outReason, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get toStatus => $composableBuilder(
+      column: $table.toStatus, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get serialNumbersJson => $composableBuilder(
-      column: $table.serialNumbersJson,
-      builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get actorName => $composableBuilder(
+      column: $table.actorName, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<int> get referenceTransactionId => $composableBuilder(
-      column: $table.referenceTransactionId,
-      builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get actorRole => $composableBuilder(
+      column: $table.actorRole, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<String> get notes => $composableBuilder(
-      column: $table.notes, builder: (column) => ColumnFilters(column));
+  ColumnFilters<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
-
-  $$ItemsTableFilterComposer get itemId {
-    final $$ItemsTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.itemId,
-        referencedTable: $db.items,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ItemsTableFilterComposer(
-              $db: $db,
-              $table: $db.items,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$UsersTableFilterComposer get userId {
-    final $$UsersTableFilterComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.userId,
-        referencedTable: $db.users,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UsersTableFilterComposer(
-              $db: $db,
-              $table: $db.users,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
 }
 
-class $$StockTransactionsTableOrderingComposer
-    extends Composer<_$AppDatabase, $StockTransactionsTable> {
-  $$StockTransactionsTableOrderingComposer({
+class $$ServiceLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ServiceLogsTable> {
+  $$ServiceLogsTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -3944,89 +3403,38 @@ class $$StockTransactionsTableOrderingComposer
   ColumnOrderings<int> get id => $composableBuilder(
       column: $table.id, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get type => $composableBuilder(
-      column: $table.type, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get syncUuid => $composableBuilder(
+      column: $table.syncUuid, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get quantity => $composableBuilder(
-      column: $table.quantity, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get stockBefore => $composableBuilder(
-      column: $table.stockBefore, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get stockAfter => $composableBuilder(
-      column: $table.stockAfter, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<DateTime> get transactionDate => $composableBuilder(
-      column: $table.transactionDate,
+  ColumnOrderings<String> get serviceOrderUuid => $composableBuilder(
+      column: $table.serviceOrderUuid,
       builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get unitPrice => $composableBuilder(
-      column: $table.unitPrice, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get serviceCode => $composableBuilder(
+      column: $table.serviceCode, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get partyName => $composableBuilder(
-      column: $table.partyName, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get fromStatus => $composableBuilder(
+      column: $table.fromStatus, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get outReason => $composableBuilder(
-      column: $table.outReason, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get toStatus => $composableBuilder(
+      column: $table.toStatus, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get serialNumbersJson => $composableBuilder(
-      column: $table.serialNumbersJson,
-      builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get actorName => $composableBuilder(
+      column: $table.actorName, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<int> get referenceTransactionId => $composableBuilder(
-      column: $table.referenceTransactionId,
-      builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get actorRole => $composableBuilder(
+      column: $table.actorRole, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<String> get notes => $composableBuilder(
-      column: $table.notes, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<String> get note => $composableBuilder(
+      column: $table.note, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
-
-  $$ItemsTableOrderingComposer get itemId {
-    final $$ItemsTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.itemId,
-        referencedTable: $db.items,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ItemsTableOrderingComposer(
-              $db: $db,
-              $table: $db.items,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$UsersTableOrderingComposer get userId {
-    final $$UsersTableOrderingComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.userId,
-        referencedTable: $db.users,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UsersTableOrderingComposer(
-              $db: $db,
-              $table: $db.users,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
 }
 
-class $$StockTransactionsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $StockTransactionsTable> {
-  $$StockTransactionsTableAnnotationComposer({
+class $$ServiceLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ServiceLogsTable> {
+  $$ServiceLogsTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -4036,252 +3444,135 @@ class $$StockTransactionsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get type =>
-      $composableBuilder(column: $table.type, builder: (column) => column);
+  GeneratedColumn<String> get syncUuid =>
+      $composableBuilder(column: $table.syncUuid, builder: (column) => column);
 
-  GeneratedColumn<int> get quantity =>
-      $composableBuilder(column: $table.quantity, builder: (column) => column);
+  GeneratedColumn<String> get serviceOrderUuid => $composableBuilder(
+      column: $table.serviceOrderUuid, builder: (column) => column);
 
-  GeneratedColumn<int> get stockBefore => $composableBuilder(
-      column: $table.stockBefore, builder: (column) => column);
+  GeneratedColumn<String> get serviceCode => $composableBuilder(
+      column: $table.serviceCode, builder: (column) => column);
 
-  GeneratedColumn<int> get stockAfter => $composableBuilder(
-      column: $table.stockAfter, builder: (column) => column);
+  GeneratedColumn<String> get fromStatus => $composableBuilder(
+      column: $table.fromStatus, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get transactionDate => $composableBuilder(
-      column: $table.transactionDate, builder: (column) => column);
+  GeneratedColumn<String> get toStatus =>
+      $composableBuilder(column: $table.toStatus, builder: (column) => column);
 
-  GeneratedColumn<int> get unitPrice =>
-      $composableBuilder(column: $table.unitPrice, builder: (column) => column);
+  GeneratedColumn<String> get actorName =>
+      $composableBuilder(column: $table.actorName, builder: (column) => column);
 
-  GeneratedColumn<String> get partyName =>
-      $composableBuilder(column: $table.partyName, builder: (column) => column);
+  GeneratedColumn<String> get actorRole =>
+      $composableBuilder(column: $table.actorRole, builder: (column) => column);
 
-  GeneratedColumn<String> get outReason =>
-      $composableBuilder(column: $table.outReason, builder: (column) => column);
-
-  GeneratedColumn<String> get serialNumbersJson => $composableBuilder(
-      column: $table.serialNumbersJson, builder: (column) => column);
-
-  GeneratedColumn<int> get referenceTransactionId => $composableBuilder(
-      column: $table.referenceTransactionId, builder: (column) => column);
-
-  GeneratedColumn<String> get notes =>
-      $composableBuilder(column: $table.notes, builder: (column) => column);
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  $$ItemsTableAnnotationComposer get itemId {
-    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.itemId,
-        referencedTable: $db.items,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$ItemsTableAnnotationComposer(
-              $db: $db,
-              $table: $db.items,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
-
-  $$UsersTableAnnotationComposer get userId {
-    final $$UsersTableAnnotationComposer composer = $composerBuilder(
-        composer: this,
-        getCurrentColumn: (t) => t.userId,
-        referencedTable: $db.users,
-        getReferencedColumn: (t) => t.id,
-        builder: (joinBuilder,
-                {$addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer}) =>
-            $$UsersTableAnnotationComposer(
-              $db: $db,
-              $table: $db.users,
-              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-              joinBuilder: joinBuilder,
-              $removeJoinBuilderFromRootComposer:
-                  $removeJoinBuilderFromRootComposer,
-            ));
-    return composer;
-  }
 }
 
-class $$StockTransactionsTableTableManager extends RootTableManager<
+class $$ServiceLogsTableTableManager extends RootTableManager<
     _$AppDatabase,
-    $StockTransactionsTable,
-    StockTransaction,
-    $$StockTransactionsTableFilterComposer,
-    $$StockTransactionsTableOrderingComposer,
-    $$StockTransactionsTableAnnotationComposer,
-    $$StockTransactionsTableCreateCompanionBuilder,
-    $$StockTransactionsTableUpdateCompanionBuilder,
-    (StockTransaction, $$StockTransactionsTableReferences),
-    StockTransaction,
-    PrefetchHooks Function({bool itemId, bool userId})> {
-  $$StockTransactionsTableTableManager(
-      _$AppDatabase db, $StockTransactionsTable table)
+    $ServiceLogsTable,
+    ServiceLog,
+    $$ServiceLogsTableFilterComposer,
+    $$ServiceLogsTableOrderingComposer,
+    $$ServiceLogsTableAnnotationComposer,
+    $$ServiceLogsTableCreateCompanionBuilder,
+    $$ServiceLogsTableUpdateCompanionBuilder,
+    (ServiceLog, BaseReferences<_$AppDatabase, $ServiceLogsTable, ServiceLog>),
+    ServiceLog,
+    PrefetchHooks Function()> {
+  $$ServiceLogsTableTableManager(_$AppDatabase db, $ServiceLogsTable table)
       : super(TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$StockTransactionsTableFilterComposer($db: db, $table: table),
+              $$ServiceLogsTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$StockTransactionsTableOrderingComposer($db: db, $table: table),
+              $$ServiceLogsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$StockTransactionsTableAnnotationComposer(
-                  $db: db, $table: table),
+              $$ServiceLogsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback: ({
             Value<int> id = const Value.absent(),
-            Value<int> itemId = const Value.absent(),
-            Value<int> userId = const Value.absent(),
-            Value<String> type = const Value.absent(),
-            Value<int> quantity = const Value.absent(),
-            Value<int> stockBefore = const Value.absent(),
-            Value<int> stockAfter = const Value.absent(),
-            Value<DateTime> transactionDate = const Value.absent(),
-            Value<int> unitPrice = const Value.absent(),
-            Value<String> partyName = const Value.absent(),
-            Value<String?> outReason = const Value.absent(),
-            Value<String> serialNumbersJson = const Value.absent(),
-            Value<int?> referenceTransactionId = const Value.absent(),
-            Value<String> notes = const Value.absent(),
+            Value<String> syncUuid = const Value.absent(),
+            Value<String> serviceOrderUuid = const Value.absent(),
+            Value<String> serviceCode = const Value.absent(),
+            Value<String> fromStatus = const Value.absent(),
+            Value<String> toStatus = const Value.absent(),
+            Value<String> actorName = const Value.absent(),
+            Value<String> actorRole = const Value.absent(),
+            Value<String> note = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
           }) =>
-              StockTransactionsCompanion(
+              ServiceLogsCompanion(
             id: id,
-            itemId: itemId,
-            userId: userId,
-            type: type,
-            quantity: quantity,
-            stockBefore: stockBefore,
-            stockAfter: stockAfter,
-            transactionDate: transactionDate,
-            unitPrice: unitPrice,
-            partyName: partyName,
-            outReason: outReason,
-            serialNumbersJson: serialNumbersJson,
-            referenceTransactionId: referenceTransactionId,
-            notes: notes,
+            syncUuid: syncUuid,
+            serviceOrderUuid: serviceOrderUuid,
+            serviceCode: serviceCode,
+            fromStatus: fromStatus,
+            toStatus: toStatus,
+            actorName: actorName,
+            actorRole: actorRole,
+            note: note,
             createdAt: createdAt,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
-            required int itemId,
-            required int userId,
-            required String type,
-            required int quantity,
-            required int stockBefore,
-            required int stockAfter,
-            required DateTime transactionDate,
-            Value<int> unitPrice = const Value.absent(),
-            Value<String> partyName = const Value.absent(),
-            Value<String?> outReason = const Value.absent(),
-            Value<String> serialNumbersJson = const Value.absent(),
-            Value<int?> referenceTransactionId = const Value.absent(),
-            Value<String> notes = const Value.absent(),
+            required String syncUuid,
+            required String serviceOrderUuid,
+            Value<String> serviceCode = const Value.absent(),
+            Value<String> fromStatus = const Value.absent(),
+            required String toStatus,
+            Value<String> actorName = const Value.absent(),
+            Value<String> actorRole = const Value.absent(),
+            Value<String> note = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
           }) =>
-              StockTransactionsCompanion.insert(
+              ServiceLogsCompanion.insert(
             id: id,
-            itemId: itemId,
-            userId: userId,
-            type: type,
-            quantity: quantity,
-            stockBefore: stockBefore,
-            stockAfter: stockAfter,
-            transactionDate: transactionDate,
-            unitPrice: unitPrice,
-            partyName: partyName,
-            outReason: outReason,
-            serialNumbersJson: serialNumbersJson,
-            referenceTransactionId: referenceTransactionId,
-            notes: notes,
+            syncUuid: syncUuid,
+            serviceOrderUuid: serviceOrderUuid,
+            serviceCode: serviceCode,
+            fromStatus: fromStatus,
+            toStatus: toStatus,
+            actorName: actorName,
+            actorRole: actorRole,
+            note: note,
             createdAt: createdAt,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
-                    e.readTable<$StockTransactionsTable, StockTransaction>(
-                        table),
-                    $$StockTransactionsTableReferences(db, table, e)
+                    e.readTable<$ServiceLogsTable, ServiceLog>(table),
+                    BaseReferences<_$AppDatabase, $ServiceLogsTable,
+                        ServiceLog>(db, table, e)
                   ))
               .toList(),
-          prefetchHooksCallback: ({itemId = false, userId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins: <
-                  T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic>>(state) {
-                if (itemId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.itemId,
-                    referencedTable:
-                        $$StockTransactionsTableReferences._itemIdTable(db),
-                    referencedColumn:
-                        $$StockTransactionsTableReferences._itemIdTable(db).id,
-                  ) as T;
-                }
-                if (userId) {
-                  state = state.withJoin(
-                    currentTable: table,
-                    currentColumn: table.userId,
-                    referencedTable:
-                        $$StockTransactionsTableReferences._userIdTable(db),
-                    referencedColumn:
-                        $$StockTransactionsTableReferences._userIdTable(db).id,
-                  ) as T;
-                }
-
-                return state;
-              },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
+          prefetchHooksCallback: null,
         ));
 }
 
-typedef $$StockTransactionsTableProcessedTableManager = ProcessedTableManager<
+typedef $$ServiceLogsTableProcessedTableManager = ProcessedTableManager<
     _$AppDatabase,
-    $StockTransactionsTable,
-    StockTransaction,
-    $$StockTransactionsTableFilterComposer,
-    $$StockTransactionsTableOrderingComposer,
-    $$StockTransactionsTableAnnotationComposer,
-    $$StockTransactionsTableCreateCompanionBuilder,
-    $$StockTransactionsTableUpdateCompanionBuilder,
-    (StockTransaction, $$StockTransactionsTableReferences),
-    StockTransaction,
-    PrefetchHooks Function({bool itemId, bool userId})>;
+    $ServiceLogsTable,
+    ServiceLog,
+    $$ServiceLogsTableFilterComposer,
+    $$ServiceLogsTableOrderingComposer,
+    $$ServiceLogsTableAnnotationComposer,
+    $$ServiceLogsTableCreateCompanionBuilder,
+    $$ServiceLogsTableUpdateCompanionBuilder,
+    (ServiceLog, BaseReferences<_$AppDatabase, $ServiceLogsTable, ServiceLog>),
+    ServiceLog,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
   $$UsersTableTableManager get users =>
       $$UsersTableTableManager(_db, _db.users);
-  $$ItemsTableTableManager get items =>
-      $$ItemsTableTableManager(_db, _db.items);
-  $$SerialNumbersTableTableManager get serialNumbers =>
-      $$SerialNumbersTableTableManager(_db, _db.serialNumbers);
-  $$StockTransactionsTableTableManager get stockTransactions =>
-      $$StockTransactionsTableTableManager(_db, _db.stockTransactions);
+  $$ServiceOrdersTableTableManager get serviceOrders =>
+      $$ServiceOrdersTableTableManager(_db, _db.serviceOrders);
+  $$ServiceLogsTableTableManager get serviceLogs =>
+      $$ServiceLogsTableTableManager(_db, _db.serviceLogs);
 }

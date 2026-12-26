@@ -47,8 +47,28 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
 
+                "openWhatsApp" -> {
+                    val phone = call.argument<String>("phone") ?: ""
+                    val message = call.argument<String>("message") ?: ""
+                    result.success(openWhatsApp(phone, message))
+                }
+
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    private fun openWhatsApp(phone: String, message: String): Boolean {
+        return try {
+            val encoded = Uri.encode(message)
+            val uri = Uri.parse("https://wa.me/$phone?text=$encoded")
+            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+            true
+        } catch (_: Throwable) {
+            false
         }
     }
 

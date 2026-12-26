@@ -1,17 +1,49 @@
-/// Konstanta domain aplikasi CV Artha Techno.
+/// Konstanta domain aplikasi proses servis CV Artha Techno.
 class AppConstants {
   AppConstants._();
 
   static const String appName = 'CV Artha Techno';
-  static const String appSubtitle = 'Manajemen Stok Barang';
+  static const String appSubtitle = 'Proses Servis & Alarm Jadwal';
   static const String dbFileName = 'artha_techno_stok.sqlite';
 
-  /// Ambang batas hari peringatan garansi / expired hampir habis.
-  static const int expiryWarningDays = 30;
+  /// Aturan alarm otomatis (sesuai SOP bengkel servis CV Artha Techno).
+  static const int checkAlarmDays = 2; // Alarm proses cek (info hasil cek)
+  static const int checkFollowupDays = 3; // Batas akhir info ke customer (2-3 hari)
+  static const int workDeadlineDays = 7; // Pengerjaan maksimal 1 minggu (7 hari)
+  static const int pickupDeadlineDays = 30; // Pengambilan maksimal 1 bulan (30 hari)
 
   /// PIN bawaan saat instalasi pertama (wajib diubah di Pengaturan).
   static const String defaultAdminPin = '123456';
   static const String defaultStaffPin = '111111';
+
+  /// Pilihan cepat kelengkapan unit yang diterima.
+  static const List<String> accessoryPresets = [
+    'Charger / Adaptor',
+    'Tas',
+    'Mouse',
+    'Kabel Power',
+    'Kabel USB',
+    'Cartridge / Tinta',
+    'Dus / Box',
+  ];
+
+  /// Pilihan cepat alasan pembatalan (Cancel).
+  static const List<String> cancelReasonPresets = [
+    'Tidak cocok harga',
+    'Batal dari customer',
+    'Sparepart tidak tersedia',
+    'Kerusakan terlalu parah',
+    'Unit diambil sebelum selesai',
+    'Lainnya',
+  ];
+
+  /// Pilihan metode pembayaran saat serah terima unit.
+  static const List<String> paymentMethods = [
+    'Tunai',
+    'Transfer',
+    'QRIS',
+    'Garansi / Gratis',
+  ];
 }
 
 /// Peran pengguna.
@@ -31,142 +63,68 @@ enum UserRole {
   }
 }
 
-/// Kategori barang di CV Artha Techno.
-enum ItemCategory {
-  aksesori('Aksesori', 'Aksesori', false),
-  sparepart('Sparepart', 'Sparepart', false);
-
-  const ItemCategory(this.code, this.label, this.requiresSerialNumber);
-  final String code;
-  final String label;
-  final bool requiresSerialNumber;
-
-  static ItemCategory fromCode(String code) {
-    return ItemCategory.values.firstWhere(
-      (e) => e.code.toLowerCase() == code.toLowerCase(),
-      orElse: () => ItemCategory.aksesori,
-    );
-  }
-}
-
-/// Tipe perangkat untuk barang (Laptop, Komputer, Printer).
-enum DeviceType {
+/// Jenis perangkat servis.
+enum ServiceDeviceType {
   laptop('Laptop', 'Laptop'),
   komputer('Komputer', 'Komputer'),
-  printer('Printer', 'Printer');
+  printer('Printer', 'Printer'),
+  lainnya('Lainnya', 'Lainnya');
 
-  const DeviceType(this.code, this.label);
+  const ServiceDeviceType(this.code, this.label);
   final String code;
   final String label;
 
-  static DeviceType fromCode(String code) {
+  static ServiceDeviceType fromCode(String code) {
     final normalized = code.trim().toLowerCase();
     if (normalized == 'pc' || normalized == 'komputer') {
-      return DeviceType.komputer;
+      return ServiceDeviceType.komputer;
     }
     if (normalized == 'printer') {
-      return DeviceType.printer;
+      return ServiceDeviceType.printer;
     }
-    return DeviceType.laptop;
-  }
-}
-
-/// Kondisi barang.
-enum ItemCondition {
-  baru('Baru', 'Baru'),
-  bekas('Bekas', 'Bekas'),
-  refurbished('Refurbished', 'Refurbished'),
-  rusak('Rusak', 'Rusak');
-
-  const ItemCondition(this.code, this.label);
-  final String code;
-  final String label;
-
-  static ItemCondition fromCode(String code) {
-    return ItemCondition.values.firstWhere(
-      (e) => e.code.toLowerCase() == code.toLowerCase(),
-      orElse: () => ItemCondition.baru,
-    );
-  }
-}
-
-/// Jenis transaksi stok (riwayat bersifat permanen / tidak dapat dihapus).
-enum TransactionType {
-  masuk('masuk', 'Barang Masuk'),
-  keluar('keluar', 'Barang Keluar'),
-  koreksiMasuk('koreksi_masuk', 'Koreksi Masuk'),
-  koreksiKeluar('koreksi_keluar', 'Koreksi Keluar');
-
-  const TransactionType(this.code, this.label);
-  final String code;
-  final String label;
-
-  bool get isIncoming =>
-      this == TransactionType.masuk || this == TransactionType.koreksiMasuk;
-  bool get isCorrection =>
-      this == TransactionType.koreksiMasuk ||
-      this == TransactionType.koreksiKeluar;
-
-  static TransactionType fromCode(String code) {
-    return TransactionType.values.firstWhere(
-      (e) => e.code == code,
-      orElse: () => TransactionType.masuk,
-    );
-  }
-}
-
-/// Alasan barang keluar.
-enum OutReason {
-  terjual('terjual', 'Terjual'),
-  retur('retur', 'Retur'),
-  rusak('rusak', 'Rusak'),
-  dipakaiToko('dipakai_toko', 'Dipakai Toko');
-
-  const OutReason(this.code, this.label);
-  final String code;
-  final String label;
-
-  static OutReason fromCode(String? code) {
-    if (code == null) return OutReason.terjual;
-    return OutReason.values.firstWhere(
-      (e) => e.code == code,
-      orElse: () => OutReason.terjual,
-    );
-  }
-}
-
-/// Status nomor seri per unit.
-enum SerialStatus {
-  tersedia('tersedia', 'Tersedia'),
-  terjual('terjual', 'Terjual'),
-  retur('retur', 'Retur'),
-  rusak('rusak', 'Rusak'),
-  dipakaiToko('dipakai_toko', 'Dipakai Toko'),
-  koreksiKeluar('koreksi_keluar', 'Koreksi Keluar');
-
-  const SerialStatus(this.code, this.label);
-  final String code;
-  final String label;
-
-  bool get isAvailable => this == SerialStatus.tersedia;
-
-  static SerialStatus fromCode(String code) {
-    return SerialStatus.values.firstWhere(
-      (e) => e.code == code,
-      orElse: () => SerialStatus.tersedia,
-    );
-  }
-
-  static SerialStatus fromOutReason(OutReason reason) {
-    switch (reason) {
-      case OutReason.terjual:
-        return SerialStatus.terjual;
-      case OutReason.retur:
-        return SerialStatus.retur;
-      case OutReason.rusak:
-        return SerialStatus.rusak;
-      case OutReason.dipakaiToko:
-        return SerialStatus.dipakaiToko;
+    if (normalized == 'laptop') {
+      return ServiceDeviceType.laptop;
     }
+    return ServiceDeviceType.lainnya;
   }
+}
+
+/// Tahapan status proses servis barang diterima.
+enum ServiceStatus {
+  diterima('diterima', 'Diterima'),
+  prosesCek('proses_cek', 'Proses Cek'),
+  pengerjaan('pengerjaan', 'Pengerjaan'),
+  selesai('selesai', 'Selesai'),
+  sudahDiambil('sudah_diambil', 'Sudah Diambil'),
+  dibatalkan('dibatalkan', 'Cancel');
+
+  const ServiceStatus(this.code, this.label);
+  final String code;
+  final String label;
+
+  bool get isActive =>
+      this != ServiceStatus.sudahDiambil && this != ServiceStatus.dibatalkan;
+
+  bool get isCheckingPhase =>
+      this == ServiceStatus.diterima || this == ServiceStatus.prosesCek;
+
+  bool get isClosed => !isActive;
+
+  static ServiceStatus fromCode(String code) {
+    return ServiceStatus.values.firstWhere(
+      (e) => e.code == code,
+      orElse: () => ServiceStatus.diterima,
+    );
+  }
+}
+
+/// Jenis alarm servis aktif.
+enum ServiceAlarmKind {
+  check('check', 'Alarm Cek (2-3 Hari)'),
+  work('work', 'Alarm Pengerjaan (7 Hari)'),
+  pickup('pickup', 'Alarm Pengambilan (1 Bulan)');
+
+  const ServiceAlarmKind(this.code, this.label);
+  final String code;
+  final String label;
 }

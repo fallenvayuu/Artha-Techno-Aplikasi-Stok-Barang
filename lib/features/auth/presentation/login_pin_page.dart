@@ -105,7 +105,7 @@ class _LoginPinPageState extends ConsumerState<LoginPinPage> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Icon(
-                            Icons.inventory_2_rounded,
+                            Icons.build_circle_rounded,
                             size: 38,
                             color: cs.primary,
                           ),
@@ -238,7 +238,7 @@ class _LoginPinPageState extends ConsumerState<LoginPinPage> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'Mode offline • Data tersimpan lokal di perangkat',
+                            'Offline-first • Sinkron real-time di ke-2 HP',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: cs.onSurfaceVariant,
                             ),

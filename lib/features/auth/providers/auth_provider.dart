@@ -15,25 +15,21 @@ class CurrentUserNotifier extends StateNotifier<User?> {
     final user = await dao.authenticateByPin(pin, userId: userId);
     if (user == null) return false;
     state = user;
-    // Minta izin notifikasi & sinkronkan pengingat garansi untuk Admin maupun Karyawan.
-    _syncWarrantyOnLogin();
+    _syncAlarmsOnLogin();
     return true;
   }
 
-  Future<void> _syncWarrantyOnLogin() async {
+  Future<void> _syncAlarmsOnLogin() async {
     try {
       await NotificationService.instance.requestPermission();
-      final items = await _ref.read(itemDaoProvider).getAllItems();
-      await NotificationService.instance.syncWarrantyReminders(
-        items,
-        showImmediateSummary: true,
+      final orders = await _ref.read(serviceDaoProvider).getActiveOrders();
+      await NotificationService.instance.syncServiceAlarms(
+        orders,
+        showOverdueSummary: true,
       );
-    } catch (_) {
-      // Abaikan agar proses login tidak pernah terhambat.
-    }
+    } catch (_) {}
   }
 
-  /// Segarkan profil pengguna aktif (misal setelah ubah nama/role di Pengaturan).
   Future<void> refreshCurrentUser() async {
     final current = state;
     if (current == null) return;
@@ -54,18 +50,15 @@ final currentUserProvider = StateNotifierProvider<CurrentUserNotifier, User?>(
   (ref) => CurrentUserNotifier(ref),
 );
 
-/// Bernilai true jika pengguna yang login adalah Admin.
 final isAdminProvider = Provider<bool>((ref) {
   final user = ref.watch(currentUserProvider);
   return user != null && UserRole.fromCode(user.role) == UserRole.admin;
 });
 
-/// Daftar seluruh pengguna (untuk halaman Kelola Pengguna).
 final allUsersProvider = StreamProvider<List<User>>((ref) {
   return ref.watch(userDaoProvider).watchAllUsers();
 });
 
-/// Daftar pengguna aktif (untuk layar Login PIN).
 final activeUsersProvider = FutureProvider<List<User>>((ref) {
   return ref.watch(userDaoProvider).getActiveUsers();
 });

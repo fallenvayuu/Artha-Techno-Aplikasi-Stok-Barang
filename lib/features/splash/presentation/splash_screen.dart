@@ -43,7 +43,7 @@ class _SplashScreenState extends State<SplashScreen>
   static const Duration _circleBDuration = Duration(milliseconds: 5600);
 
   static const String _statusPreparing = 'Menyiapkan aplikasi...';
-  static const String _statusLoading = 'Memuat data stok...';
+  static const String _statusLoading = 'Memuat data servis...';
   static const String _statusFinishing = 'Hampir selesai...';
 
   // Controller masuk (ikon, teks, panel loading).

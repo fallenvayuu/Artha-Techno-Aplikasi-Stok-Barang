@@ -11,6 +11,7 @@ import '../utils/security_utils.dart';
 part 'app_database.g.dart';
 
 /// Tabel pengguna untuk login PIN (Admin & Karyawan).
+/// Dipertahankan agar akun & PIN lama tetap berlaku setelah pembaruan.
 class Users extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text().withLength(min: 2, max: 80)();
@@ -20,76 +21,71 @@ class Users extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-/// Tabel master data barang.
-class Items extends Table {
+/// Tabel utama proses servis barang diterima beserta jadwal alarm selesai.
+class ServiceOrders extends Table {
   IntColumn get id => integer().autoIncrement()();
-  TextColumn get barcode => text().withLength(min: 1, max: 100).unique()();
-  TextColumn get name => text().withLength(min: 1, max: 150)();
-  TextColumn get category => text()(); // Laptop | PC | Printer | Aksesori | Sparepart
-  TextColumn get brand => text().withDefault(const Constant(''))();
-  TextColumn get modelType => text().withDefault(const Constant(''))();
-  TextColumn get specProcessor => text().withDefault(const Constant(''))();
-  TextColumn get specRam => text().withDefault(const Constant(''))();
-  TextColumn get specStorage => text().withDefault(const Constant(''))();
-  TextColumn get specOther => text().withDefault(const Constant(''))();
-  TextColumn get condition => text()(); // Baru | Bekas | Refurbished | Rusak
-  DateTimeColumn get entryDate => dateTime()();
-  DateTimeColumn get expiryDate => dateTime().nullable()();
-  IntColumn get purchasePrice => integer().withDefault(const Constant(0))();
-  IntColumn get salePrice => integer().withDefault(const Constant(0))();
-  IntColumn get stock => integer().withDefault(const Constant(0))();
-  IntColumn get minStock => integer().withDefault(const Constant(1))();
-  TextColumn get supplier => text().withDefault(const Constant(''))();
-  TextColumn get rackLocation => text().withDefault(const Constant(''))();
-  TextColumn get photoPath => text().nullable()();
+  TextColumn get syncUuid => text().withLength(min: 4, max: 80).unique()();
+  TextColumn get serviceCode => text().withLength(min: 3, max: 40).unique()();
+
+  // Data customer & unit
+  TextColumn get customerName => text().withLength(min: 1, max: 120)();
+  TextColumn get customerPhone => text().withDefault(const Constant(''))();
+  TextColumn get deviceType => text()(); // Laptop | Komputer | Printer | Lainnya
+  TextColumn get brandModel => text().withLength(min: 1, max: 160)();
+  TextColumn get serialNumber => text().withDefault(const Constant(''))();
+  TextColumn get accessories => text().withDefault(const Constant(''))();
+  TextColumn get physicalCondition => text().withDefault(const Constant(''))();
+
+  // Detail keluhan & teknis
+  TextColumn get complaint => text()();
+  TextColumn get diagnosis => text().withDefault(const Constant(''))();
+  TextColumn get repairAction => text().withDefault(const Constant(''))();
+
+  // Status & pembatalan
+  TextColumn get status =>
+      text().withDefault(const Constant('diterima'))(); // diterima | proses_cek | pengerjaan | selesai | sudah_diambil | dibatalkan
+  TextColumn get cancelReason => text().withDefault(const Constant(''))();
+  TextColumn get cancelNote => text().withDefault(const Constant(''))();
+
+  // Biaya & pembayaran
+  IntColumn get estimatedCost => integer().withDefault(const Constant(0))();
+  IntColumn get finalCost => integer().withDefault(const Constant(0))();
+  IntColumn get internalCost => integer().withDefault(const Constant(0))(); // Modal (Admin saja)
+  TextColumn get paymentMethod => text().withDefault(const Constant(''))();
+
+  // Petugas & catatan
+  TextColumn get technicianName => text().withDefault(const Constant(''))();
+  TextColumn get receivedByName => text().withDefault(const Constant(''))();
+  TextColumn get pickedUpBy => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
+
+  // Tanggal & jadwal alarm selesai
+  DateTimeColumn get receivedAt => dateTime()();
+  DateTimeColumn get checkStartedAt => dateTime().nullable()();
+  DateTimeColumn get checkAlarmAt => dateTime().nullable()(); // Default +2 hari
+  DateTimeColumn get checkFollowupAt => dateTime().nullable()(); // Default +3 hari
+  DateTimeColumn get workStartedAt => dateTime().nullable()();
+  DateTimeColumn get workDeadlineAt => dateTime().nullable()(); // Default +7 hari sejak mulai pengerjaan
+  DateTimeColumn get completedAt => dateTime().nullable()();
+  DateTimeColumn get pickupDeadlineAt => dateTime().nullable()(); // Default +30 hari sejak selesai
+  DateTimeColumn get pickedUpAt => dateTime().nullable()();
+  DateTimeColumn get cancelledAt => dateTime().nullable()();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-/// Tabel nomor seri per unit (wajib untuk Laptop, PC, dan Printer).
-class SerialNumbers extends Table {
+/// Riwayat perubahan status & jadwal alarm (append-only, tersinkron via UUID).
+class ServiceLogs extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get itemId =>
-      integer().references(Items, #id, onDelete: KeyAction.restrict)();
-  TextColumn get serialNumber => text().withLength(min: 1, max: 120)();
-  TextColumn get status =>
-      text().withDefault(const Constant('tersedia'))(); // tersedia | terjual | retur | rusak | dipakai_toko | koreksi_keluar
-  DateTimeColumn get dateIn => dateTime()();
-  DateTimeColumn get dateOut => dateTime().nullable()();
-  IntColumn get inTransactionId => integer().nullable()();
-  IntColumn get outTransactionId => integer().nullable()();
-  TextColumn get notes => text().withDefault(const Constant(''))();
-
-  @override
-  List<Set<Column>> get uniqueKeys => [
-        {itemId, serialNumber},
-      ];
-}
-
-/// Tabel riwayat transaksi stok (append-only / tidak pernah dihapus).
-class StockTransactions extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get itemId =>
-      integer().references(Items, #id, onDelete: KeyAction.restrict)();
-  IntColumn get userId =>
-      integer().references(Users, #id, onDelete: KeyAction.restrict)();
-  TextColumn get type =>
-      text()(); // masuk | keluar | koreksi_masuk | koreksi_keluar
-  IntColumn get quantity => integer()();
-  IntColumn get stockBefore => integer()();
-  IntColumn get stockAfter => integer()();
-  DateTimeColumn get transactionDate => dateTime()();
-  IntColumn get unitPrice => integer().withDefault(const Constant(0))();
-  TextColumn get partyName =>
-      text().withDefault(const Constant(''))(); // Supplier (masuk) / Pembeli atau tujuan (keluar)
-  TextColumn get outReason =>
-      text().nullable()(); // terjual | retur | rusak | dipakai_toko
-  TextColumn get serialNumbersJson =>
-      text().withDefault(const Constant('[]'))(); // Daftar SN terkait transaksi
-  IntColumn get referenceTransactionId =>
-      integer().nullable()(); // Diisi saat koreksi merujuk transaksi lain
-  TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get syncUuid => text().withLength(min: 4, max: 80).unique()();
+  TextColumn get serviceOrderUuid => text().withLength(min: 4, max: 80)();
+  TextColumn get serviceCode => text().withDefault(const Constant(''))();
+  TextColumn get fromStatus => text().withDefault(const Constant(''))();
+  TextColumn get toStatus => text()();
+  TextColumn get actorName => text().withDefault(const Constant(''))();
+  TextColumn get actorRole => text().withDefault(const Constant(''))();
+  TextColumn get note => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -112,18 +108,28 @@ LazyDatabase _openConnection() {
   });
 }
 
-@DriftDatabase(tables: [Users, Items, SerialNumbers, StockTransactions])
+@DriftDatabase(tables: [Users, ServiceOrders, ServiceLogs])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
           await _seedDefaultUsers();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            // Hapus tabel stok/barang lama, pertahankan tabel users (akun & PIN).
+            await customStatement('DROP TABLE IF EXISTS stock_transactions;');
+            await customStatement('DROP TABLE IF EXISTS serial_numbers;');
+            await customStatement('DROP TABLE IF EXISTS items;');
+            await m.createTable(serviceOrders);
+            await m.createTable(serviceLogs);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');

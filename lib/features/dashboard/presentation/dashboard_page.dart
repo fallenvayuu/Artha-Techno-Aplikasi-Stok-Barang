@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/services/app_update_service.dart';
 import '../../../core/services/cloud_sync_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
@@ -18,6 +19,30 @@ import '../../services/providers/services_provider.dart';
 /// Halaman utama (Beranda) aplikasi proses servis CV Artha Techno.
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
+
+  Future<void> _refreshDashboard(BuildContext context, WidgetRef ref) async {
+    final results = await Future.wait<Object?>([
+      ref.read(cloudSyncServiceProvider).syncNow().then<Object?>((_) => null),
+      ref
+          .refresh(appUpdateProvider.future)
+          .then<Object?>((info) => info)
+          .catchError((_) => null),
+    ]);
+
+    if (!context.mounted) return;
+    final updateInfo = results[1] as AppUpdateInfo?;
+    if (updateInfo != null) {
+      showAppSnackBar(
+        context,
+        'Pembaruan ${updateInfo.tagName} tersedia! Ketuk banner biru di atas.',
+      );
+    } else {
+      showAppSnackBar(
+        context,
+        'Data tersinkron • Aplikasi sudah versi terbaru.',
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -61,18 +86,16 @@ class DashboardPage extends ConsumerWidget {
                   ),
             onPressed: syncStatus.syncing
                 ? null
-                : () async {
-                    await ref.read(cloudSyncServiceProvider).syncNow();
-                    if (context.mounted) {
-                      showAppSnackBar(context, 'Sinkronisasi selesai.');
-                    }
-                  },
+                : () => _refreshDashboard(context, ref),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-        children: [
+      body: RefreshIndicator(
+        onRefresh: () => _refreshDashboard(context, ref),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+          children: [
           // Banner biru auto-update dari GitHub Releases
           const UpdateBannerCard(),
 
@@ -434,6 +457,7 @@ class DashboardPage extends ConsumerWidget {
             },
           ),
         ],
+        ),
       ),
     );
   }
